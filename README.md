@@ -1,6 +1,6 @@
 # MechDex | Mechanical Design Excellence
 
-> [Start here for Antigravity](docs/CODEX_FINAL_HANDOFF.md) · [Roadmap](docs/ANTIGRAVITY_ROADMAP.md). Current development transfer instructions supersede historical workflow and publication holds. Raw logs, machine launchers, screenshots and archives referenced below are owner-held evidence outside Git.
+[Windows setup and engineering scope](docs/SETUP.md)
 
 
 **PS 02 · AI-Powered 3D Model Validation System**
@@ -46,7 +46,7 @@ See the [B02 guide](docs/B02.md) for component identity, review permissions, ver
 
 ## Protected application through V03 R2
 
-Use Python 3.12 x64, PostgreSQL 16, Node 24 with npm, Windows PowerShell and current Chrome. Read [release policy](docs/GITHUB_RELEASE.md), [history](docs/PROJECT_HISTORY.md), [files](docs/PROJECT_FILES.md) and [handoff](docs/HANDOFF.md). Run from the repository root. Use synthetic STEP inputs on trusted loopback hosts. No design decision authorizes fabrication. The design was accepted with a software WebGL selection limitation. See the independent release receipt for current performance and publication status.
+Use Python 3.12 x64, PostgreSQL 16, Node 24 with npm, Windows PowerShell and current Chrome. Run from the repository root on trusted loopback hosts. Use synthetic STEP inputs for verification.
 
 ### First installation
 

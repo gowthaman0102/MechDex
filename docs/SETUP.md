@@ -1,10 +1,8 @@
-# MechDex · Antigravity development handoff
-
-**Target** [gowthaman0102/MechDex](https://github.com/gowthaman0102/MechDex), verified default branch main. The original tip was 686192910431d4fe842118a50bf2db2a85632491. Check the external publication receipt and the branch tip before resuming. The receipt identifies the exact final commit and tree without embedding a self-reference. A development snapshot is not a production certification.
+# MechDex setup and engineering scope
 
 ## Fresh Windows clone
 
-Use Git for Windows, 64-bit Python 3.12, Node 24 with npm, PostgreSQL 16 binaries and Chrome. Use an empty path without spaces for the test harness. Run from the clone root in PowerShell and stop after any nonzero exit. Compare the commit with the external receipt before creating new work.
+Use Git for Windows, 64-bit Python 3.12, Node 24 with npm, PostgreSQL 16 binaries and Chrome. Use an empty path without spaces for the test harness. Run from the clone root in PowerShell and stop after any nonzero exit.
 
 ~~~powershell
 git clone --branch main https://github.com/gowthaman0102/MechDex.git MechDex
@@ -64,10 +62,6 @@ In a second terminal run npm.cmd run protected from frontend. Use loopback port 
 
 ## What to verify
 
-The retained baseline covers 66 backend tests including 15 B04, 39 Node tests, ten independent fixtures plus ten application readbacks and 72 overlapping F01–F04 criteria across fourteen browser modes. Reconcile actual counts against the external receipt. Check sign-in, a new project, STEP import, selection, corrected revision, comparison, review and immutable HTML and JSON after a restart. Synthetic gap 65 against 100 has a 35 mm shortage. A 110 mm correction has 10 mm spare. A rule-only change to 60 leaves the 65 mm geometry intact. Check the blocked 80–120 mm interval and narrow 72.125–73.375 mm contacts against stored records.
+The retained baseline covers 66 backend tests including 15 B04, 39 Node tests, ten independent fixtures plus ten application readbacks and 72 overlapping F01–F04 criteria across fourteen browser modes. Check sign-in, a new project, STEP import, selection, corrected revision, comparison, review and immutable HTML and JSON after a restart. Synthetic gap 65 against 100 has a 35 mm shortage. A 110 mm correction has 10 mm spare. A rule-only change to 60 leaves the 65 mm geometry intact. Check the blocked 80–120 mm interval and narrow 72.125–73.375 mm contacts against stored records.
 
 [V03 R2](V03_R2.md) describes the twelve accepted corrections. The 30 December performance supplement remained PARTIAL after two interrupted windows. In the older three-block comparison warm SwiftShader selection increased from 41.40 to 79.35 ms. In ten new blocks it changed from 41.70 to 37.00 ms. Warm entry was 79.95 ms slower, below the 158.50 ms duplicate-control p90. Intel and SwiftShader selection controls were unstable. No speed equivalence, renderer cause or production performance clearance is claimed. This historical issue requires follow-up and does not replace current interaction testing.
-
-## Next owner
-
-Antigravity with Gemini continues one approved phase at a time. No Codex development worker remains assigned after the transfer. Start with [the roadmap](ANTIGRAVITY_ROADMAP.md). Preserve the original historical reports locally. Links in historical documents to execution evidence, raw screenshots, machine launchers or review ZIPs refer to owner-held material intentionally absent from Git. Use the current guide above instead of historical startup instructions.

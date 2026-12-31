@@ -1,6 +1,6 @@
 # MechDex protected API integration guide
 
-Use the active <checkout> checkout in Chat 2. Start with [the generated schema](openapi.json), [the backend handoff](../execution/BACKEND_COMPLETION.md), [engineering scope](../B03.md) and [B04](../B04.md). This guide covers all 53 protected operations on 40 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
+Start with [the generated schema](openapi.json), [setup](../SETUP.md), [engineering scope](../B03.md) and [B04](../B04.md). This guide covers all 53 protected operations on 40 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
 
 ## Start and isolate environments
 
@@ -13,7 +13,7 @@ Use Windows PowerShell at the checkout root with the existing Python 3.12 virtua
 .\.venv\Scripts\python.exe -m uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8001 --no-proxy-headers
 ```
 
-Protected base is `http://127.0.0.1:8001`, interactive contract at `/docs`. The live smoke test used a disposable loopback port. For the isolated demo in another terminal use `. .\Local-MechDex.ps1 -Demo` then the same uvicorn command with port 8000. Demo serves the built UI, legacy resources and separate anonymous upload workflow. It lacks protected login, review, bundles and dashboard. The current Vite proxy points at 8000. In Chat 2 configure a single browser origin for protected development. For example, run protected uvicorn on 8001 behind a loopback development server forwarding /api to 8001 while preserving the browser Host and Origin and using 127.0.0.1 consistently. Never forward protected traffic to the demo. The API checks Host, peer, scheme and write Origin. Cross-origin CORS is disabled. Non-loopback requires HTTPS and an allowed host. Keep trusted proxy headers disabled. No external TLS deployment was verified.
+Protected base is `http://127.0.0.1:8001`, interactive contract at `/docs`. The live smoke test used a disposable loopback port. For the isolated demo in another terminal use `. .\Local-MechDex.ps1 -Demo` then the same uvicorn command with port 8000. Demo serves the built UI, legacy resources and separate anonymous upload workflow. It lacks protected login, review, bundles and dashboard. The current Vite proxy points at 8000. Configure a single browser origin for protected development. For example, run protected uvicorn on 8001 behind a loopback development server forwarding /api to 8001 while preserving the browser Host and Origin and using 127.0.0.1 consistently. Never forward protected traffic to the demo. The API checks Host, peer, scheme and write Origin. Cross-origin CORS is disabled. Non-loopback requires HTTPS and an allowed host. Keep trusted proxy headers disabled. No external TLS deployment was verified.
 
 ## F01 session and navigation
 
@@ -124,7 +124,7 @@ Download with authenticated fetch. Check status and Content-Type before creating
 - Check states are passed, failed, review, incomplete, unsupported and failed_to_compute. Show reason and underlying obstacle evidence. Missing correspondence needs a proposal and reviewer confirmation on the parent revision, then a fresh validation POST. Optional checks are labelled. A requested check must pass before this implementation allows approval.
 - Failures return JSON detail. Use HTTP status, stale, head, retryable and check state for control flow. There is no universal error-code enum. 401 requires login, 403 means CSRF, origin or permission, 404 means unavailable or out of scope, 408 indicates upload CAD timeout, 409 means busy or conflicting state, 413 oversize, 422 bad fields or STEP, 503 storage failure. Motion worker failure can return 200 with retryable incomplete evidence.
 - On 409 reload membership, model head, validation and latest decision. Retry identical intent with the same key after a lost response. Never reuse that key with changed payload. Upload commits the static revision before motion analysis. Inspect the catalogue and status before retrying. A missing bundle after interruption needs explicit revalidation. Show immutable old results while pending. Keep a generation counter keyed by account, project, model, revision, bundle and run. Cancel prior loads and discard responses whose generation changed.
-- No background progress API, cross-origin client access, general rotation or multi-stage motion, arbitrary part proxies, automatic approval, public signup, external qualification verification or active AI. The existing frontend has no protected workflow yet. Do not implement those server features in Chat 2.
+- No background progress API, cross-origin client access, general rotation or multi-stage motion, arbitrary part proxies, automatic approval, public signup, external qualification verification or active AI. The existing frontend has no protected workflow yet. Do not implement those server features.
 
 ## Executed examples
 
