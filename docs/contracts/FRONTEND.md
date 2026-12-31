@@ -1,6 +1,6 @@
 # MechDex protected API integration guide
 
-Start with [the generated schema](openapi.json), [setup](../SETUP.md), [engineering scope](../B03.md) and [B04](../B04.md). This guide covers all 53 protected operations on 40 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
+Start with [the generated schema](openapi.json), [setup](../SETUP.md), [engineering scope](../B03.md), [B04](../B04.md), and [the AI advisory guide](../AI_FOUNDATION.md). This guide covers all 56 protected operations on 43 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
 
 ## Start and isolate environments
 
@@ -115,6 +115,9 @@ Distances and world points are mm, volume mm³, motion parameters are travel in 
 | GET R/path-results/{result}/evidence | Motion JSON export |
 | GET B/report?decision_version={integer} | Download escaped, self-contained text/html with attachment filename. 0 pins pending, 1 through N pin decision prefixes. Label historical snapshots explicitly |
 | GET B/advice | Disabled version 1 evidence boundary. No advice UI or provider |
+| GET /api/ai/status | Session-authenticated G01/G02 AI runtime readiness, model, and `prompt_version` (`advisory_only: true`, no secrets/endpoints exposed) |
+| POST R/runs/{run}/findings/{finding}/explain | Opt-in G01/G02 static pair explanation with `{ "bundle_id": UUID \| null }`, CSRF/Origin checks, pre/post membership reauth, `mechdex-explain-v2` verification, and deterministic fallback |
+| POST R/path-results/{result}/explain | Opt-in G02 saved path/obstacle explanation with `{ "bundle_id": UUID \| null, "obstacle_id": UUID \| null }`, skipping inference (`insufficient_evidence`) when retryable or unsupported |
 
 Download with authenticated fetch. Check status and Content-Type before creating a Blob URL. Use an attachment download, revoke object URLs and never inject HTML into the application. The report describes one bundle. Use comparison routes separately. Decisions cannot release a design. Show prior decisions as historical when head is false, stale is true or the selected bundle has been superseded.
 

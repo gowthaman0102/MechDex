@@ -26,7 +26,7 @@
             "title": "Model"
           },
           "prompt_version": {
-            "default": "mechdex-finding-explain-v1",
+            "default": "mechdex-explain-v2",
             "title": "Prompt Version",
             "type": "string"
           },
@@ -127,13 +127,24 @@
       },
       "AdvisoryContent": {
         "additionalProperties": false,
-        "description": "Strict structured output accepted from the runtime AI model.",
+        "description": "Server-rendered, evidence-grounded advisory content returned to clients.",
         "properties": {
+          "controlling_factor": {
+            "title": "Controlling Factor",
+            "type": "string"
+          },
+          "evidence_facts": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceFact"
+            },
+            "title": "Evidence Facts",
+            "type": "array"
+          },
           "evidence_notes": {
             "items": {
               "type": "string"
             },
-            "maxItems": 4,
+            "maxItems": 5,
             "minItems": 1,
             "title": "Evidence Notes",
             "type": "array"
@@ -147,13 +158,19 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "minItems": 1,
             "title": "Limitations",
             "type": "array"
           },
+          "rendered_from_source": {
+            "const": true,
+            "default": true,
+            "title": "Rendered From Source",
+            "type": "boolean"
+          },
           "summary": {
-            "maxLength": 400,
+            "maxLength": 220,
             "minLength": 1,
             "title": "Summary",
             "type": "string"
@@ -161,6 +178,7 @@
         },
         "required": [
           "finding_id",
+          "controlling_factor",
           "summary",
           "evidence_notes",
           "limitations"
@@ -1967,6 +1985,73 @@
         "title": "Evidence",
         "type": "object"
       },
+      "EvidenceFact": {
+        "additionalProperties": false,
+        "description": "Server-built typed engineering evidence fact bound to stored source fields.",
+        "properties": {
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mm",
+                  "mm³"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "fact_id",
+          "role",
+          "relation",
+          "statement"
+        ],
+        "title": "EvidenceFact",
+        "type": "object"
+      },
       "EvidenceSolid": {
         "additionalProperties": false,
         "properties": {
@@ -3478,6 +3563,404 @@
         "title": "PathConfiguration",
         "type": "object"
       },
+      "PathDeterministicFacts": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "blocked_count": {
+            "title": "Blocked Count",
+            "type": "integer"
+          },
+          "check_type": {
+            "const": "saved_path_check",
+            "default": "saved_path_check",
+            "title": "Check Type",
+            "type": "string"
+          },
+          "clear_count": {
+            "title": "Clear Count",
+            "type": "integer"
+          },
+          "contact_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Allowed"
+          },
+          "contact_interval_mm": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Interval Mm"
+          },
+          "contact_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Method"
+          },
+          "contact_tolerance_mm": {
+            "title": "Contact Tolerance Mm",
+            "type": "number"
+          },
+          "deficit_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deficit Mm"
+          },
+          "end_gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Gap Mm"
+          },
+          "envelope_mode": {
+            "enum": [
+              "moving_occurrence",
+              "stationary_envelope"
+            ],
+            "title": "Envelope Mode",
+            "type": "string"
+          },
+          "envelope_shape": {
+            "anyOf": [
+              {
+                "enum": [
+                  "box",
+                  "cylinder"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelope Shape"
+          },
+          "first_contact_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Contact Mm"
+          },
+          "frame": {
+            "enum": [
+              "world",
+              "local"
+            ],
+            "title": "Frame",
+            "type": "string"
+          },
+          "incomplete_count": {
+            "title": "Incomplete Count",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "installation",
+              "removal",
+              "maintenance",
+              "tool"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minimum_gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Gap Mm"
+          },
+          "obstacle_count": {
+            "title": "Obstacle Count",
+            "type": "integer"
+          },
+          "obstacle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obstacle Id"
+          },
+          "permitted_interface": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permitted Interface"
+          },
+          "required_minimum_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Minimum Mm"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          },
+          "review_count": {
+            "title": "Review Count",
+            "type": "integer"
+          },
+          "rule_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "occurrence",
+                  "class",
+                  "model",
+                  "project"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Scope"
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version"
+          },
+          "selected_geometric": {
+            "anyOf": [
+              {
+                "enum": [
+                  "clash",
+                  "contact",
+                  "separated"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Geometric"
+          },
+          "selected_outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "blocked",
+                  "clear",
+                  "review",
+                  "incomplete"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Outcome"
+          },
+          "selected_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mount",
+                  "obstacle"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Role"
+          },
+          "spare_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spare Mm"
+          },
+          "start_gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Gap Mm"
+          },
+          "subject_scope": {
+            "enum": [
+              "obstacle",
+              "whole_path"
+            ],
+            "title": "Subject Scope",
+            "type": "string"
+          },
+          "swept_overlap_mm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swept Overlap Mm3"
+          },
+          "tolerance_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerance Mm"
+          },
+          "trajectory": {
+            "title": "Trajectory",
+            "type": "string"
+          },
+          "travel_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel Mm"
+          },
+          "volume_tolerance_mm3": {
+            "title": "Volume Tolerance Mm3",
+            "type": "number"
+          },
+          "whole_path_outcome": {
+            "enum": [
+              "clear",
+              "blocked",
+              "review",
+              "incomplete"
+            ],
+            "title": "Whole Path Outcome",
+            "type": "string"
+          },
+          "whole_path_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whole Path Reason"
+          }
+        },
+        "required": [
+          "kind",
+          "subject_scope",
+          "envelope_mode",
+          "frame",
+          "trajectory",
+          "whole_path_outcome",
+          "retryable",
+          "contact_tolerance_mm",
+          "volume_tolerance_mm3",
+          "obstacle_count",
+          "blocked_count",
+          "review_count",
+          "incomplete_count",
+          "clear_count"
+        ],
+        "title": "PathDeterministicFacts",
+        "type": "object"
+      },
       "PathEvidence": {
         "additionalProperties": false,
         "properties": {
@@ -3599,6 +4082,166 @@
           "obstacles"
         ],
         "title": "PathEvidence",
+        "type": "object"
+      },
+      "PathExplainRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "obstacle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obstacle Id"
+          }
+        },
+        "title": "PathExplainRequest",
+        "type": "object"
+      },
+      "PathExplanation": {
+        "additionalProperties": false,
+        "properties": {
+          "advisory_only": {
+            "const": true,
+            "default": true,
+            "title": "Advisory Only",
+            "type": "boolean"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "deterministic": {
+            "$ref": "#/components/schemas/PathDeterministicFacts"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdvisoryContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model_id": {
+            "format": "uuid",
+            "title": "Model Id",
+            "type": "string"
+          },
+          "obstacle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obstacle Id"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "result_id": {
+            "format": "uuid",
+            "title": "Result Id",
+            "type": "string"
+          },
+          "revision_id": {
+            "format": "uuid",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "spec_id": {
+            "format": "uuid",
+            "title": "Spec Id",
+            "type": "string"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "disabled",
+              "unavailable",
+              "invalid_output",
+              "timeout",
+              "error",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "const": "2",
+            "default": "2",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "result_id",
+          "project_id",
+          "model_id",
+          "revision_id",
+          "run_id",
+          "spec_id",
+          "deterministic",
+          "provenance"
+        ],
+        "title": "PathExplanation",
         "type": "object"
       },
       "PathInput": {
@@ -4416,7 +5059,7 @@
             "title": "Prompt Tokens"
           },
           "prompt_version": {
-            "default": "mechdex-finding-explain-v1",
+            "default": "mechdex-explain-v2",
             "title": "Prompt Version",
             "type": "string"
           },
@@ -10558,6 +11201,169 @@
           }
         ],
         "summary": "Export"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/path-results/{result}/explain": {
+      "post": {
+        "operationId": "explain_path_result_api_projects__project__revisions__key__path_results__result__explain_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Result",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathExplanation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Explain Path Result"
       }
     },
     "/api/projects/{project}/revisions/{key}/paths": {

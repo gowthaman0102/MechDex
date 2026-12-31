@@ -79,12 +79,14 @@ def backend():
         )
     records = json.loads((FRESH / "application.json").read_text("utf8"))
     match = re.search(r"Ran (\d+) tests", result)
-    assert match and int(match.group(1)) >= 66 and result.strip().endswith("OK")
+    assert match and int(match.group(1)) >= 84 and result.strip().endswith("OK")
     assert "skipped=" not in result.splitlines()[-1]
     assert len(re.findall(r"test_T[01][0-9] .* ok", result)) == 15
+    assert len(re.findall(r"\(test_startup\.[^)]+\) \.\.\. ok", result)) >= 8
+    assert len(re.findall(r"\(test_ai\.[^)]+\) \.\.\. ok", result)) >= 10
     assert len(records) == 10 and all(x["result"]["obstacles"] for x in records)
     record(
-        f"{match.group(1)} backend including 15 B04 and ten fresh fixture readbacks verified"
+        f"{match.group(1)} backend including 15 B04, startup/AI suites and ten fresh fixture readbacks verified"
     )
 
 

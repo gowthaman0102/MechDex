@@ -9,7 +9,13 @@ import {
 } from "./designScope";
 import { Precision } from "./Precision";
 import { volume } from "./values";
-import { useMemo, useLayoutEffect, useRef, useState } from "react";
+import {
+  useMemo,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import type {
   Revision,
   Bundle,
@@ -101,12 +107,14 @@ function Stage({
   pick,
   cache,
   availability,
+  focusRef,
 }: {
   r: Revision;
   display: Display;
   pick: (id: string) => void;
   cache: string;
   availability: (v: boolean) => void;
+  focusRef?: MutableRefObject<(() => void) | null>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     scene = useRef<ReturnType<typeof mount> | null>(null),
@@ -115,6 +123,16 @@ function Stage({
     [retry, reset] = useState(0);
   handler.current = pick;
   useLayoutEffect(() => availability(error), [error, availability]);
+  useLayoutEffect(() => {
+    if (!focusRef) return;
+    focusRef.current = () => {
+      if (!error && display.ids.length)
+        scene.current?.frame("Focus", display.ids, false);
+    };
+    return () => {
+      focusRef.current = null;
+    };
+  }, [focusRef, error, display.ids]);
   useLayoutEffect(() => {
     if (error || !canvas.current) return;
     try {
@@ -237,6 +255,13 @@ export default function Inspection({
     () => matchMedia("(prefers-reduced-motion: reduce)").matches
   );
   const [lost, setLost] = useState(false);
+  const stageFocus = useRef<(() => void) | null>(null);
+  const locateSelection =
+    !lost && active.length > 0 ? () => stageFocus.current?.() : undefined;
+  const locateContactPose =
+    motion && obs?.first_contact_mm != null && length > 0
+      ? () => move(obs.first_contact_mm!)
+      : undefined;
   const clock = useRef(0);
   const pose = useRef(travel);
   const pause = () => {
@@ -570,6 +595,7 @@ export default function Inspection({
               display={display}
               pick={choose}
               availability={setLost}
+              focusRef={stageFocus}
               cache={[
                 c.identity.id,
                 c.p?.role,
@@ -777,6 +803,43 @@ export default function Inspection({
                 {JSON.stringify(inputs.spec.nominal)} ·{" "}
                 {JSON.stringify(inputs.binding)}
               </details>
+              <FindingAdvice
+                key={[
+                  c.identity.id,
+                  c.p?.role ?? "",
+                  r.project_id,
+                  r.model_id,
+                  r.id,
+                  m.run_id,
+                  bundle?.id ?? "",
+                  m.spec_id,
+                  m.id,
+                  obs?.obstacle_id ?? "whole",
+                ].join("/")}
+                c={c}
+                revisionNumber={r.number}
+                onLocateTarget={valid ? locateSelection : undefined}
+                locateLabel={
+                  obs ? "Locate obstacle in 3D" : "Locate path in 3D"
+                }
+                onLocatePose={locateContactPose}
+                poseLabel={
+                  obs?.first_contact_mm != null
+                    ? `Jump to contact pose (${obs.first_contact_mm} mm)`
+                    : undefined
+                }
+                scope={{
+                  kind: "path",
+                  projectId: r.project_id,
+                  modelId: r.model_id,
+                  revisionId: r.id,
+                  runId: m.run_id,
+                  specId: m.spec_id,
+                  resultId: m.id,
+                  obstacleId: obs?.obstacle_id,
+                  bundleId: bundle?.id,
+                }}
+              />
             </>
           )}
           {f && (
@@ -811,7 +874,10 @@ export default function Inspection({
                 ].join("/")}
                 c={c}
                 revisionNumber={r.number}
+                onLocateTarget={valid ? locateSelection : undefined}
+                locateLabel="Locate pair in 3D"
                 scope={{
+                  kind: "static",
                   projectId: r.project_id,
                   modelId: r.model_id,
                   revisionId: r.id,
