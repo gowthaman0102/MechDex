@@ -61,3 +61,72 @@ main:has(.inspection) {
     max-height: none;
   }
 }
+.inspection .aiAdvisory {
+  margin: 0.75rem 0;
+  padding: 0.85rem;
+  border: 1px solid #c7d6e2;
+  border-radius: 10px;
+  background: #f8fbfd;
+  overflow-wrap: anywhere;
+}
+.inspection .aiAdvisoryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.inspection .aiAdvisory h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #142638;
+}
+.inspection .aiAdvisory h4 {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.85rem;
+  color: #142638;
+}
+.inspection .aiBadge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  background: #e7f1ff;
+  color: #1159b3;
+}
+.inspection .aiScope,
+.inspection .aiMeta,
+.inspection .aiProvenance,
+.inspection .aiStatus {
+  margin: 0.35rem 0;
+  font-size: 0.8rem;
+  color: #425b70;
+}
+.inspection .aiStale {
+  margin: 0.4rem 0;
+  padding: 0.4rem 0.55rem;
+  border-left: 3px solid #955300;
+  background: #fff7eb;
+  color: #6b3c00;
+  font-size: 0.8rem;
+}
+.inspection .aiSummary {
+  margin: 0.45rem 0;
+  font-size: 0.9rem;
+  color: #142638;
+}
+.inspection .aiAdvisory ul {
+  margin: 0.2rem 0 0.35rem 1.15rem;
+  padding: 0;
+  font-size: 0.85rem;
+  color: #142638;
+}
+.inspection .aiActions {
+  margin-top: 0.5rem;
+}
+.inspection .aiError {
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+  color: #b42332;
+}

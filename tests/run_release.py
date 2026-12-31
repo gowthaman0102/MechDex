@@ -78,10 +78,14 @@ def backend():
             MECHDEX_UPGRADE_URL=url("audit_upgrade"),
         )
     records = json.loads((FRESH / "application.json").read_text("utf8"))
-    assert "Ran 66 tests" in result and result.strip().endswith("OK")
+    match = re.search(r"Ran (\d+) tests", result)
+    assert match and int(match.group(1)) >= 66 and result.strip().endswith("OK")
+    assert "skipped=" not in result.splitlines()[-1]
     assert len(re.findall(r"test_T[01][0-9] .* ok", result)) == 15
     assert len(records) == 10 and all(x["result"]["obstacles"] for x in records)
-    record("66 backend including 15 B04 and ten fresh fixture readbacks verified")
+    record(
+        f"{match.group(1)} backend including 15 B04 and ten fresh fixture readbacks verified"
+    )
 
 
 def restart():

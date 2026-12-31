@@ -46,11 +46,12 @@ Follow [First installation](../README.md#first-installation) for a dedicated res
 
 ~~~powershell
 . ./Local-MechDex.example.ps1
+.\.venv\Scripts\python.exe backend/startup_check.py
 .\.venv\Scripts\python.exe backend/bootstrap.py create-user operator01
 .\.venv\Scripts\python.exe -m uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8001 --no-proxy-headers
 ~~~
 
-In a second terminal run npm.cmd run protected from frontend. Use loopback port 5174 and API 8001 only when free. Keep demo mode on a separate database and port. The example uses MECHDEX_MODE and DATABASE_URL. The demo uses MECHDEX_DEMO_URL. Never set MECHDEX_TEST_URL or MECHDEX_UPGRADE_URL to a development database. Container inputs are in compose.yaml and Dockerfile. No deployment is authorized.
+In a second terminal run npm.cmd run protected from frontend. Use loopback port 5174 and API 8001 only when free. Keep demo mode on a separate database and port. The example uses MECHDEX_MODE and DATABASE_URL. The demo uses MECHDEX_DEMO_URL. Never set MECHDEX_TEST_URL or MECHDEX_UPGRADE_URL to a development database. See [`.env.example`](../.env.example) and [G01 AI foundation and startup diagnostics](AI_FOUNDATION.md) for optional local Ollama AI configuration (`MECHDEX_AI_ENABLED=false` by default). Container inputs are in compose.yaml and Dockerfile. No deployment is authorized.
 
 ## Architecture and boundaries
 

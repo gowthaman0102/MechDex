@@ -25,6 +25,7 @@ import { mount, views, type Display } from "./scene";
 import type { Controls } from "./workspace";
 import { inspect, link, review } from "./routes";
 import AccessChecks from "./AccessChecks";
+import { FindingAdvice } from "./FindingAdvice";
 import "./inspection.css";
 export type Initial = {
   sync: (next: string) => void;
@@ -779,23 +780,47 @@ export default function Inspection({
             </>
           )}
           {f && (
-            <div className="resultSummary">
-              <h2>{pairVerdict(f)}</h2>
-              <strong>
-                {label(f.left_id)} · {label(f.right_id)}
-              </strong>
-              <p>
-                Measured {f.gap} mm
-                {f.evaluation?.rule
-                  ? " · Required " + f.evaluation.rule.minimum_mm + " mm"
-                  : " · Requirement unavailable"}
-              </p>
-              <p>
-                This pair only · {r.unchecked.length} unchecked ·{" "}
-                {f.evaluation?.outcome ?? "Outcome unavailable"} · {f.severity}{" "}
-                severity
-              </p>
-            </div>
+            <>
+              <div className="resultSummary">
+                <h2>{pairVerdict(f)}</h2>
+                <strong>
+                  {label(f.left_id)} · {label(f.right_id)}
+                </strong>
+                <p>
+                  Measured {f.gap} mm
+                  {f.evaluation?.rule
+                    ? " · Required " + f.evaluation.rule.minimum_mm + " mm"
+                    : " · Requirement unavailable"}
+                </p>
+                <p>
+                  This pair only · {r.unchecked.length} unchecked ·{" "}
+                  {f.evaluation?.outcome ?? "Outcome unavailable"} ·{" "}
+                  {f.severity} severity
+                </p>
+              </div>
+              <FindingAdvice
+                key={[
+                  c.identity.id,
+                  c.p?.role ?? "",
+                  r.project_id,
+                  r.model_id,
+                  r.id,
+                  r.run_id,
+                  bundle?.id ?? "",
+                  f.id,
+                ].join("/")}
+                c={c}
+                revisionNumber={r.number}
+                scope={{
+                  projectId: r.project_id,
+                  modelId: r.model_id,
+                  revisionId: r.id,
+                  runId: r.run_id,
+                  findingId: f.id,
+                  bundleId: bundle?.id,
+                }}
+              />
+            </>
           )}
           {!motion && !f && pair.length === 0 && (
             <>

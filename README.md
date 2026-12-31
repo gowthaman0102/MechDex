@@ -16,7 +16,7 @@ Protected API mode is the default. Follow the [Windows setup, role matrix, migra
 
 ### Run the local demonstration
 
-On this configured checkout, launch **Start-MechDex.cmd** and open [the loopback demo](http://127.0.0.1:8000). It uses a dedicated demo database. On another installation follow the native or Compose instructions in docs/B01.md. Keep the original reviews volume separate.
+Use `Local-MechDex.example.ps1` (adapted to your isolated demo database ending in `_demo`, with `MECHDEX_MODE=demo` and `MECHDEX_DEMO_URL`) or Docker Compose to run the isolated demo on [the loopback demo](http://127.0.0.1:8000). (Workstation-specific `Start-MechDex.cmd` is intentionally excluded from the repository.) Keep the original reviews volume separate.
 
 ## Five-minute demonstration
 
@@ -43,6 +43,10 @@ Read [architecture and roadmap](docs/ARCHITECTURE.md) and [test instructions and
 
 See the [B02 guide](docs/B02.md) for component identity, review permissions, versioned policy, run selection and safe upgrades. The existing frontend stays in the isolated demo.
 
+
+## G01 · Startup diagnostics and local AI foundation
+
+See [G01 startup diagnostics and AI advisory guide](docs/AI_FOUNDATION.md) and [`.env.example`](.env.example). Read-only checks run via `.\.venv\Scripts\python.exe backend/startup_check.py`. Runtime AI explanations are disabled by default (`MECHDEX_AI_ENABLED=false`) and use a configurable loopback-only Ollama adapter (`qwen3:8b`) with strict evidence grounding and deterministic fallback.
 
 ## Protected application through V03 R2
 
