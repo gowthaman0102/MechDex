@@ -1,0 +1,74 @@
+[
+  {
+    "file": "install_blocked.step",
+    "state": "blocked",
+    "minimum_gap_mm": 0.0,
+    "swept_overlap_mm3": 1999.9999999999995,
+    "start_gap_mm": 80.0,
+    "end_gap_mm": 80.0
+  },
+  {
+    "file": "install_corrected.step",
+    "state": "clear",
+    "minimum_gap_mm": 10.0,
+    "swept_overlap_mm3": 0.0,
+    "start_gap_mm": 80.62257748298549,
+    "end_gap_mm": 80.62257748298549
+  },
+  {
+    "file": "install_tangent.step",
+    "state": "contact",
+    "minimum_gap_mm": 0.0,
+    "swept_overlap_mm3": 0.0,
+    "start_gap_mm": 80.0,
+    "end_gap_mm": 80.0
+  },
+  {
+    "file": "install_narrow.step",
+    "state": "blocked",
+    "minimum_gap_mm": 0.0,
+    "swept_overlap_mm3": 24.999999999999993,
+    "start_gap_mm": 72.125,
+    "end_gap_mm": 126.625
+  },
+  {
+    "file": "remove_blocked.step",
+    "state": "blocked",
+    "minimum_gap_mm": 0.0,
+    "swept_overlap_mm3": 89411.50747532831,
+    "start_gap_mm": 65.0,
+    "end_gap_mm": 0.0
+  },
+  {
+    "file": "remove_clear.step",
+    "state": "clear",
+    "minimum_gap_mm": 20.0,
+    "swept_overlap_mm3": 0.0,
+    "start_gap_mm": 110.0,
+    "end_gap_mm": 20.0
+  },
+  {
+    "file": "service_blocked.step",
+    "state": "blocked",
+    "minimum_gap_mm": 0.0,
+    "swept_overlap_mm3": 120.0
+  },
+  {
+    "file": "tool_blocked.step",
+    "state": "blocked",
+    "minimum_gap_mm": 0.0,
+    "swept_overlap_mm3": 74.5307254159888
+  },
+  {
+    "file": "service_clear.step",
+    "state": "clear",
+    "minimum_gap_mm": 6.0,
+    "swept_overlap_mm3": 0.0
+  },
+  {
+    "file": "tool_clear.step",
+    "state": "clear",
+    "minimum_gap_mm": 11.0,
+    "swept_overlap_mm3": 0.0
+  }
+]

@@ -1,0 +1,267 @@
+@import "tailwindcss";
+@source "./main.tsx";
+body {
+  margin: 0;
+  background: #f2f5f7;
+  color: #172e43;
+  font: 16px/1.5 "Inter Variable", sans-serif;
+  overflow-wrap: anywhere;
+}
+header,
+nav,
+strong,
+button,
+.item,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+header,
+nav {
+  flex-wrap: wrap;
+}
+header {
+  background: #112b42;
+  color: white;
+  padding: 1rem 5%;
+}
+strong {
+  font-size: 1.3rem;
+  margin-right: auto;
+}
+header span {
+  max-width: 55%;
+}
+button,
+a,
+select {
+  cursor: pointer;
+}
+button,
+b {
+  background: #096663;
+  color: white;
+  padding: 0.65rem 1rem;
+  border-radius: 0.4rem;
+  font-weight: 600;
+}
+button:hover {
+  background: #084d50;
+}
+header button {
+  border: 1px solid #91b5be;
+  background: transparent;
+}
+a {
+  color: #075e70;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+main {
+  width: min(90%, 64rem);
+  margin: 2rem auto;
+}
+.auth {
+  max-width: 27rem;
+  margin-top: clamp(2rem, 10vh, 6rem);
+}
+section {
+  background: white;
+  border: 1px solid #d2dde5;
+  border-radius: 0.7rem;
+  padding: clamp(1.1rem, 4vw, 2.3rem);
+}
+h1 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.25;
+  margin: 0.4rem 0;
+}
+small {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #096663;
+}
+p,
+em {
+  color: #4c6073;
+  margin-bottom: 1rem;
+}
+[role="alert"] {
+  color: #982c1a;
+}
+label {
+  font-weight: 550;
+  display: block;
+  min-width: 0;
+}
+input:not([type="checkbox"]),
+select {
+  display: block;
+  border: 1px solid #8295a7;
+  border-radius: 0.3rem;
+  padding: 0.65rem;
+  width: 100%;
+  background: white;
+}
+input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+form button {
+  justify-content: center;
+}
+nav {
+  margin-bottom: 1rem;
+}
+nav label {
+  flex: 1;
+  min-width: min(100%, 13rem);
+  max-width: 25rem;
+}
+b {
+  font-size: 0.85rem;
+}
+.item {
+  border-top: 1px solid #dce6ea;
+  text-decoration: none;
+  padding: 1rem 0.25rem;
+  font-weight: 600;
+}
+.item:hover {
+  background: #eef6f7;
+}
+.item span {
+  flex: 1;
+  min-width: 0;
+}
+em {
+  display: block;
+  font-size: 0.88rem;
+  margin: 0;
+  font-weight: 400;
+  font-style: normal;
+}
+:focus-visible {
+  outline: 3px solid #ce6700;
+  outline-offset: 3px;
+}
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+}
+@media (max-width: 540px) {
+  header span {
+    order: 3;
+    max-width: 100%;
+    width: 100%;
+  }
+  nav label {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+.work {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.work fieldset,
+.work,
+.work section,
+.work form,
+.work article,
+.work details {
+  min-width: 0;
+  max-width: 100%;
+}
+.work fieldset {
+  display: grid;
+  gap: 1rem;
+}
+.work :disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+.work h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  margin-bottom: 0.75rem;
+}
+.work h3,
+.work summary {
+  font-weight: 600;
+}
+.work summary {
+  padding: 0.75rem 0;
+  cursor: pointer;
+  color: #075e70;
+}
+.work details,
+.work article,
+.work form {
+  padding: 0.8rem 0;
+  border-top: 1px solid #c5d5dc;
+}
+.work .updates {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  background: #edf7f6;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.work input,
+.work select {
+  max-width: 100%;
+  min-width: 0;
+}
+.work form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  align-items: end;
+}
+.work .metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.metrics div {
+  background: #eef4f6;
+  padding: 0.8rem;
+  border-radius: 0.4rem;
+}
+.metrics strong {
+  display: block;
+}
+.scroll {
+  overflow: auto;
+}
+.work td,
+.work th {
+  padding: 0.45rem;
+  text-align: left;
+  vertical-align: top;
+}
+.work button {
+  max-width: 100%;
+  justify-content: center;
+}
+.work p {
+  margin: 0.5rem 0;
+}

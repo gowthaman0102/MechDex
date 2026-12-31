@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/**
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.venv/
+!docs/
+!docs/contracts/
+!docs/contracts/openapi.json

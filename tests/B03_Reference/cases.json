@@ -1,0 +1,391 @@
+[
+  {
+    "file": "step/install_blocked.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      210.0,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      110.0,
+      10.0,
+      10.0
+    ],
+    "inputs": {
+      "kind": "installation",
+      "stored_pose": "end",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "travel_mm": 200,
+      "body": "rectangular solid",
+      "start_translation_from_stored_mm": [
+        -200,
+        0,
+        0
+      ]
+    },
+    "expected": {
+      "state": "blocked",
+      "minimum_gap_mm": 0,
+      "swept_overlap_mm3": 2000,
+      "start_gap_mm": 80.0,
+      "end_gap_mm": 80.0,
+      "positive_overlap_open_interval_mm": [
+        80,
+        120
+      ]
+    }
+  },
+  {
+    "file": "step/install_corrected.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      210.0,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      110.0,
+      35.0,
+      10.0
+    ],
+    "inputs": {
+      "kind": "installation",
+      "stored_pose": "end",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "travel_mm": 200,
+      "body": "rectangular solid",
+      "start_translation_from_stored_mm": [
+        -200,
+        0,
+        0
+      ]
+    },
+    "expected": {
+      "state": "clear",
+      "minimum_gap_mm": 10,
+      "swept_overlap_mm3": 0,
+      "start_gap_mm": 80.62257748298549,
+      "end_gap_mm": 80.62257748298549
+    }
+  },
+  {
+    "file": "step/install_tangent.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      210.0,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      110.0,
+      25.0,
+      10.0
+    ],
+    "inputs": {
+      "kind": "installation",
+      "stored_pose": "end",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "travel_mm": 200,
+      "body": "rectangular solid",
+      "start_translation_from_stored_mm": [
+        -200,
+        0,
+        0
+      ]
+    },
+    "expected": {
+      "state": "contact",
+      "minimum_gap_mm": 0,
+      "swept_overlap_mm3": 0,
+      "start_gap_mm": 80.0,
+      "end_gap_mm": 80.0
+    }
+  },
+  {
+    "file": "step/install_narrow.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      200.5,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      73.25,
+      10.0,
+      10.0
+    ],
+    "inputs": {
+      "kind": "installation",
+      "stored_pose": "end",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "travel_mm": 200,
+      "body": "rectangular solid",
+      "start_translation_from_stored_mm": [
+        -200,
+        0,
+        0
+      ]
+    },
+    "expected": {
+      "state": "blocked",
+      "minimum_gap_mm": 0,
+      "swept_overlap_mm3": 25.0,
+      "start_gap_mm": 72.125,
+      "end_gap_mm": 126.625,
+      "positive_overlap_open_interval_mm": [
+        72.125,
+        73.375
+      ]
+    }
+  },
+  {
+    "file": "step/remove_blocked.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      9.0,
+      0.0,
+      0.0
+    ],
+    "obstacle_centroid_mm": [
+      101.0,
+      0.0,
+      -0.0
+    ],
+    "inputs": {
+      "kind": "removal",
+      "stored_pose": "start",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "travel_mm": 90,
+      "body": "cylinder along +X",
+      "start_translation_from_stored_mm": [
+        0,
+        0,
+        0
+      ]
+    },
+    "expected": {
+      "state": "blocked",
+      "start_gap_mm": 65,
+      "end_gap_mm": 0,
+      "minimum_gap_mm": 0,
+      "first_contact_travel_mm": 65
+    }
+  },
+  {
+    "file": "step/remove_clear.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      9.0,
+      0.0,
+      0.0
+    ],
+    "obstacle_centroid_mm": [
+      146.0,
+      0.0,
+      -0.0
+    ],
+    "inputs": {
+      "kind": "removal",
+      "stored_pose": "start",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "travel_mm": 90,
+      "body": "cylinder along +X",
+      "start_translation_from_stored_mm": [
+        0,
+        0,
+        0
+      ]
+    },
+    "expected": {
+      "state": "clear",
+      "start_gap_mm": 110,
+      "end_gap_mm": 20,
+      "minimum_gap_mm": 20
+    }
+  },
+  {
+    "file": "step/service_blocked.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      33.0,
+      14.5,
+      10.0
+    ],
+    "inputs": {
+      "kind": "service",
+      "body": "reference cube",
+      "envelope": {
+        "shape": "box",
+        "min_corner_mm": [
+          20,
+          0,
+          0
+        ],
+        "size_mm": [
+          25,
+          20,
+          20
+        ]
+      },
+      "scope": "static volume against obstacle only; reference attachment face exempt"
+    },
+    "expected": {
+      "state": "blocked",
+      "minimum_gap_mm": 0,
+      "swept_overlap_mm3": 120
+    }
+  },
+  {
+    "file": "step/tool_blocked.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      33.0,
+      14.5,
+      10.0
+    ],
+    "inputs": {
+      "kind": "tool",
+      "body": "reference cube",
+      "envelope": {
+        "shape": "cylinder",
+        "base_mm": [
+          20,
+          10,
+          10
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "length_mm": 25,
+        "radius_mm": 5
+      },
+      "scope": "static volume against obstacle only; reference attachment face exempt"
+    },
+    "expected": {
+      "state": "blocked",
+      "minimum_gap_mm": 0
+    }
+  },
+  {
+    "file": "step/service_clear.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      33.0,
+      27.5,
+      10.0
+    ],
+    "inputs": {
+      "kind": "service",
+      "body": "reference cube",
+      "envelope": {
+        "shape": "box",
+        "min_corner_mm": [
+          20,
+          0,
+          0
+        ],
+        "size_mm": [
+          25,
+          20,
+          20
+        ]
+      },
+      "scope": "static volume against obstacle only; reference attachment face exempt"
+    },
+    "expected": {
+      "state": "clear",
+      "minimum_gap_mm": 6,
+      "swept_overlap_mm3": 0
+    }
+  },
+  {
+    "file": "step/tool_clear.step",
+    "frame": "world",
+    "units": "mm",
+    "target_centroid_mm": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "obstacle_centroid_mm": [
+      33.0,
+      27.5,
+      10.0
+    ],
+    "inputs": {
+      "kind": "tool",
+      "body": "reference cube",
+      "envelope": {
+        "shape": "cylinder",
+        "base_mm": [
+          20,
+          10,
+          10
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "length_mm": 25,
+        "radius_mm": 5
+      },
+      "scope": "static volume against obstacle only; reference attachment face exempt"
+    },
+    "expected": {
+      "state": "clear",
+      "minimum_gap_mm": 11
+    }
+  }
+]

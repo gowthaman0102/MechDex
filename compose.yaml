@@ -1,0 +1,33 @@
+# Disposable demo only. Never attach the previous reviews volume.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: mdx_demo
+      POSTGRES_DB: mdx_demo
+      POSTGRES_PASSWORD_FILE: /run/secrets/demo_password
+    secrets: [demo_password]
+    ports: ["127.0.0.1:55490:5432"]
+    volumes:
+      - demo_reviews:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mdx_demo"]
+      interval: 4s
+      retries: 15
+  web:
+    build: .
+    # Keep the actual peer address visible to the loopback-only application.
+    network_mode: host
+    environment:
+      MECHDEX_MODE: demo
+      MECHDEX_DEMO_URL: host=127.0.0.1 port=55490 user=mdx_demo dbname=mdx_demo
+    secrets: [demo_password]
+    command: ["/bin/sh", "-ec", 'export PGPASSWORD="$$(cat /run/secrets/demo_password)" && exec python -m uvicorn app:app --host 127.0.0.1 --port 8000 --no-proxy-headers']
+    depends_on:
+      db:
+        condition: service_healthy
+secrets:
+  demo_password:
+    file: ${MECHDEX_DEMO_PASSWORD_FILE:?Provide a private demo password file outside the checkout}
+volumes:
+  demo_reviews:

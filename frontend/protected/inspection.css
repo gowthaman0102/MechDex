@@ -1,0 +1,63 @@
+main:has(.inspection) .updates {
+  position: static;
+}
+main:has(.inspection) {
+  width: min(96%, 100rem);
+  margin: 1rem auto;
+}
+.inspection .dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.inspection section {
+  padding: 1rem;
+}
+.inspection .tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.inspection button {
+  font-size: 0.875rem;
+  padding: 0.45rem 0.65rem;
+  margin: 0.15rem 0;
+  overflow-wrap: anywhere;
+}
+.inspection button[aria-pressed] {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #edf3f6;
+  color: #123148;
+}
+.inspection button[aria-pressed="true"] {
+  box-shadow: inset 5px 0 #0b8cba;
+  background: #cde6f3;
+}
+.inspection canvas {
+  display: block;
+  width: 100%;
+  height: clamp(17rem, 46vh, 38rem);
+  margin: 0.5rem 0;
+}
+.inspection .readout {
+  max-height: 87vh;
+  overflow: auto;
+}
+.inspection :focus-visible {
+  outline: 3px solid #ba5815;
+  outline-offset: 2px;
+}
+.inspection input[type="number"] {
+  max-width: 12rem;
+}
+@media (max-width: 820px) {
+  .inspection .dock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inspection .readout {
+    max-height: none;
+  }
+}

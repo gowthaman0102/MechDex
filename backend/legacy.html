@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MechDex | Assembly review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142c40;background:#f3f6f9;font:15px system-ui}header{background:#102b40;color:white;padding:19px 6%;font-size:21px;font-weight:750}header span{font:14px system-ui;color:#b3d4e4;margin-left:22px}main{max-width:1220px;margin:auto;padding:28px 4%}h1{font-size:30px;letter-spacing:-1px;margin:0}p,small{color:#486277}form,.bar{display:flex;align-items:end;flex-wrap:wrap;gap:15px}form,article{border:1px solid #d8e2eb;background:white;border-radius:12px;padding:20px;margin:16px 0}label{font-size:13px;font-weight:600}button,input,select{font:inherit;border-radius:6px;padding:10px;border:1px solid #c4d3dd;background:white;max-width:100%}input{display:block;margin-top:6px;height:43px}button,select{cursor:pointer}button:hover,button:focus{border-color:teal}button[type=submit]{background:#086759;color:white;padding:11px 26px}button:disabled{opacity:.5}section{display:grid;grid-template-columns:2fr 1fr;gap:16px}article{min-width:0}canvas{width:100%;height:380px;touch-action:none;cursor:grab;background:radial-gradient(#d5e2e8 .8px,transparent .8px) 0 0/18px 18px}h2{margin:0 0 12px;font-size:19px}#pairs{max-height:250px;overflow:auto}#pairs button{display:block;width:100%;margin-bottom:6px;text-align:left;color:#163d55}#pairs .selected{background:#e3f2f2;border-color:#16716e}#result{font-size:21px;font-weight:650;margin:14px 0}#note{line-height:1.55}#state{overflow-wrap:anywhere}.bar{align-items:center}a{color:#086759}@media(max-width:760px){section{display:block}canvas{height:270px}label{max-width:100%}}
+</style>
+<header>MechDex <span>Mechanical design review</span></header><main><h1>Assembly clearance</h1>
+<p>Compare solid geometry against one minimum separation rule. Use trusted STEP files with 2–25 solids, up to 5 MB.</p>
+<form id="upload"><label>STEP assembly<input type=file name=file accept=".step,.stp"></label><label>Minimum gap (mm)<input name=minimum type=number min=0 max=10000 step=any value=100 required></label><button type=submit>Run check</button><select id=sample aria-label="Example assembly"><option value="65">Example · 65 mm gap</option><option value="110">Revision · 110 mm gap</option><option value="-5">Example · overlap</option></select></form>
+<div class=bar><strong id=state role=status>Choose a file or run the selected example.</strong><select hidden id=history aria-label="Saved reviews"></select></div>
+<section><article><h2>3D inspection</h2><canvas aria-label="Drag to rotate the assembly"></canvas><div class=bar><small>Drag to rotate · Scroll to zoom</small><button id=reset>Reset view</button><button id=isolate>Isolate pair</button></div></article>
+<article><h2>Solid pairs</h2><div id=pairs></div><div id=result></div><p id=note></p><small>Screening only. Contact requires review. Tool access, removal paths and installation constraints remain unchecked.</small></article></section></main>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),ctx=c.getContext('2d'),form=$('form'),hist=$('#history');
+let data,pair,rx,ry,zoom,solo=false;
+function reset(){rx=.38;ry=.5;zoom=1;draw()}
+$('#reset').onclick=reset;
+$('#isolate').onclick=()=>{solo=!solo;$('#isolate').textContent=solo?'Show all':'Isolate pair';draw()};
+function draw(){
+ const w=c.width=c.clientWidth,h=c.height=c.clientHeight;
+ if(!pair)return;
+ const active=i=>i===pair.a||i===pair.b;
+ const parts=data.parts.map((p,i)=>solo&&!active(i)?null:p);
+ let lo=[Infinity,Infinity,Infinity],hi=lo.map(()=>-Infinity);
+ parts.forEach(p=>p?.v.forEach(v=>v.forEach((x,k)=>{lo[k]=Math.min(lo[k],x);hi[k]=Math.max(hi[k],x)})));
+ const mid=lo.map((x,k)=>(x+hi[k])/2),scale=.92*zoom*Math.min(w,h)/Math.hypot(...hi.map((x,k)=>x-lo[k]));
+ function project(v){
+ let [x,y,z]=v.map((a,k)=>(a-mid[k])*scale),u=x*Math.cos(rx)-y*Math.sin(rx),t=x*Math.sin(rx)+y*Math.cos(rx);
+ return [w/2+u,h/2-z*Math.cos(ry)+t*Math.sin(ry),t*Math.cos(ry)+z*Math.sin(ry)]}
+ let faces=[];
+ parts.forEach((p,i)=>{if(!p)return;let v=p.v.map(project);
+ for(let f of p.f){let [a,b,d]=f.map(j=>v[j]);faces.push([a[2]+b[2]+d[2],a,b,d,i])}});
+ faces.sort((a,b)=>a[0]-b[0]);
+ for(let [,a,b,d,i] of faces){
+ let u=b.map((x,j)=>x-a[j]),v=d.map((x,j)=>x-a[j]),nx=u[1]*v[2]-v[1]*u[2],ny=u[2]*v[0]-v[2]*u[0],nz=u[0]*v[1]-v[0]*u[1];
+ let light=32+36*Math.abs((nz*.8-ny*.55+nx*.2)/(Math.hypot(nx,ny,nz)||1));
+ ctx.fillStyle=ctx.strokeStyle=active(i)?'hsl('+(i===pair.a?201:22)+' 66% '+light+'%)':'#c1cbd3';
+ ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...d);ctx.closePath();ctx.fill();ctx.stroke()}
+ if(pair.gap>0){ctx.strokeStyle='#172538';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(...project(pair.points[0]));ctx.lineTo(...project(pair.points[1]));ctx.stroke()}
+}
+c.onpointerdown=e=>c.setPointerCapture(e.pointerId);
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){rx+=e.movementX/100;ry+=e.movementY/100;draw()}};
+c.onwheel=e=>{e.preventDefault();zoom=Math.min(6,Math.max(.25,zoom*Math.exp(-e.deltaY/700)));draw()};
+window.onresize=draw;
+const num=x=>Number(x.toPrecision(6));
+function display(d){
+ data=d;$('#pairs').replaceChildren();
+ $('#state').textContent=d.digest.slice(0,8)+' · '+d.parts.length+' solids · '+d.pairs.length+' pairs · '+d.minimum+' mm minimum';
+ for(let p of d.pairs){
+ let b=document.createElement('button');b.textContent='#'+(p.a+1)+' / #'+(p.b+1)+'   ·   '+({clash:'Overlap',contact:'Contact',clearance:'Below minimum',clear:'Clear'})[p.status];
+ b.onclick=()=>{pair=p;$('#pairs .selected')?.classList.remove('selected');b.className='selected';
+ $('#result').textContent=p.status==='clash'?num(p.overlap)+' mm³ overlap':num(p.gap)+' mm gap';
+ $('#note').textContent=({clash:'Check whether this intersection is intended.',clearance:num(p.deficit)+' mm short of the required separation.',clear:'Meets the selected distance rule.',contact:'Check whether mating contact is permitted. '+num(p.deficit)+' mm below the selected minimum.'})[p.status];draw()};
+ $('#pairs').append(b)}
+ reset();$('#pairs button').click()
+}
+async function historyList(){
+ let res=await fetch('/history');if(!res.ok)throw Error();let rows=await res.json();if(!rows)return;
+ hist.replaceChildren(new Option('Saved reviews',''));hist.hidden=false;
+ for(let [id,key,min,time] of rows)hist.add(new Option(key+' · '+min+' mm · '+new Date(time).toLocaleTimeString(),id))}
+hist.onchange=async()=>{if(hist.value)display(await(await fetch('/history/'+hist.value)).json())};
+$('#sample').onchange=()=>form.elements.file.value='';
+form.onsubmit=async e=>{
+ e.preventDefault();let btn=$('button[type=submit]');btn.disabled=hist.disabled=true;$('#state').textContent='Checking CAD geometry…';
+ pair=null;draw();for(let s of ['#pairs','#result','#note'])$(s).replaceChildren();
+ try{
+ let fd=new FormData(form);if(!fd.get('file').size){let file='gap_'+$('#sample').value+'.step';fd.set('file',await(await fetch('/samples/'+file)).blob(),file)}
+ let r=await fetch('/review',{method:'POST',body:fd}),d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Check your input.');
+ display(d);await historyList()
+ }catch(err){$('#state').textContent=err.message||'Review unavailable. Check server or storage.'}
+ finally{btn.disabled=hist.disabled=false}
+};
+historyList().catch(()=>$('#state').textContent='PostgreSQL unavailable. Check settings.');
+</script></html>

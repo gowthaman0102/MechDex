@@ -1,0 +1,8 @@
+# Keep exact application bytes on Windows and POSIX.
+* -text whitespace=cr-at-eol,blank-at-eol,blank-at-eof,space-before-tab
+# Immutable STEP records and emitted bundles contain intentional significant spacing.
+*.step binary
+backend/web/assets/*.js binary
+*.woff binary
+*.woff2 binary
+*.webp binary
