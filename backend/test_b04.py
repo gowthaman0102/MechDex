@@ -652,7 +652,7 @@ class Acceptance(unittest.TestCase):
     def test_T14(self):
         with store.connect(URL) as db:
             ids = db.execute("SELECT name FROM md_migrations ORDER BY name").fetchall()
-            self.assertEqual([r["name"][:3] for r in ids[-2:]], ["008", "009"])
+            self.assertEqual([r["name"][:3] for r in ids[-3:]], ["008", "009", "010"])
         store.migrate(URL)
         with store.connect(URL) as db:
             self.assertEqual(

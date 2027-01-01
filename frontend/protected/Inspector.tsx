@@ -37,6 +37,7 @@ import AccessChecks from "./AccessChecks";
 import { FindingAdvice } from "./FindingAdvice";
 import type { AdviceScope } from "./findingAdviceLogic";
 import { WorklistPanel } from "./WorklistPanel";
+import { BomQuantitiesPanel } from "./BomQuantitiesPanel";
 import "./inspection.css";
 export type Initial = {
   sync: (next: string) => void;
@@ -397,6 +398,12 @@ export default function Inspection({
         ref.result_id,
         ref.obstacle_id
       ),
+    []
+  );
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  const handleSelectOccurrence = useCallback(
+    (id: string) => chooseRef.current(id),
     []
   );
   const handleLocateTarget = useCallback(() => locateRef.current?.(), []);
@@ -1268,6 +1275,12 @@ export default function Inspection({
         onJumpToItem={handleJumpWorklist}
       />
       {accessChecksPanel}
+      <BomQuantitiesPanel
+        c={c}
+        projectId={r.project_id}
+        revisionId={r.id}
+        onSelectOccurrence={handleSelectOccurrence}
+      />
     </div>
   );
 }

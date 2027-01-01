@@ -34,7 +34,8 @@ export async function request<T>(
   path: string,
   options: Options = {}
 ): Promise<T> {
-  if (!/^\/api\/[a-zA-Z0-9_/-]+$/.test(path)) throw new Problem(422);
+  if (!/^\/api\/[a-zA-Z0-9_./-]+$/.test(path) || path.includes(".."))
+    throw new Problem(422);
   const { method = "GET", signal, query, body, csrf } = options;
   const headers = new Headers();
   if (method !== "GET") {

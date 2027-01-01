@@ -1,10 +1,10 @@
 # MechDex protected API integration guide
 
-Start with [the generated schema](openapi.json), [setup](../SETUP.md), [engineering scope](../B03.md), [B04](../B04.md), and [the AI advisory guide](../AI_FOUNDATION.md). This guide covers all 64 protected operations on 51 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
+Start with [the generated schema](openapi.json), [setup](../SETUP.md), [engineering scope](../B03.md), [B04](../B04.md), [the AI advisory guide](../AI_FOUNDATION.md), and [G04 engineering deliverables](../G04.md). This guide covers all 79 protected operations on 64 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
 
 ## Start and isolate environments
 
-Use Windows PowerShell at the checkout root with the existing Python 3.12 virtual environment, PostgreSQL 16 and provisioned local libpq passfile. Back up any valued database before application startup. Lifespan applies pending migrations through 009. Never point the demo at a protected database. No public account registration is available.
+Use Windows PowerShell at the checkout root with the existing Python 3.12 virtual environment, PostgreSQL 16 and provisioned local libpq passfile. Back up any valued database before application startup. Lifespan applies pending migrations through 010. Never point the demo at a protected database. No public account registration is available.
 
 ```powershell
 . .\Local-MechDex.ps1
@@ -136,6 +136,19 @@ Download with authenticated fetch. Check status and Content-Type before creating
 - Failures return JSON detail. Use HTTP status, stale, head, retryable and check state for control flow. There is no universal error-code enum. 401 requires login, 403 means CSRF, origin or permission, 404 means unavailable or out of scope, 408 indicates upload CAD timeout, 409 means busy or conflicting state, 413 oversize, 422 bad fields or STEP, 503 storage failure. Motion worker failure can return 200 with retryable incomplete evidence.
 - On 409 reload membership, model head, validation and latest decision. Retry identical intent with the same key after a lost response. Never reuse that key with changed payload. Upload commits the static revision before motion analysis. Inspect the catalogue and status before retrying. A missing bundle after interruption needs explicit revalidation. Show immutable old results while pending. Keep a generation counter keyed by account, project, model, revision, bundle and run. Cancel prior loads and discard responses whose generation changed.
 - No background progress API, cross-origin client access, general rotation or multi-stage motion, arbitrary part proxies, automatic approval, public signup, external qualification verification or active AI. The existing frontend has no protected workflow yet. Do not implement those server features.
+
+### G04 engineering deliverables, BOM, and structural comparisons
+
+All G04 routes sit under `/api/projects/{project}` (`P` below), enforce same-project scoping (`404` across projects), and preserve append-only PostgreSQL records.
+
+| Route | Behavior & role gate |
+| --- | --- |
+| `POST / GET P/bundles/{bundle}/drawings`, `GET P/drawings/{drawing}/download` | Generate approved-head A3 ASCII DXF review sheet (`export` role; server-enforced approved/non-stale head gate, `409` otherwise); list bundle sheets; stream immutable SHA-256-verified `application/dxf` with `nosniff`. |
+| `POST P/revisions/{key}/drawings/check`, `GET P/revisions/{key}/drawings/checks` | Bounded ASCII DXF entity inspection (`<= 2 MB`, `<= 20,000` entities; rejects XREF/raster/OLE/proxy; short-circuits binary/non-DXF formats as `unsupported`; unconfigured tolerances and welds stay `unknown`). |
+| `GET P/revisions/{key}/bom`, `GET P/revisions/{key}/bom.csv` | Leaf-solid grouped BOM by verified XDE `source` identity and confirmed class, with reconciliation count and CSV formula neutralization (`'`), leaving missing density/rate `"unknown"`. |
+| `GET / POST P/materials`, `POST P/classes/{cls}/material` | Manage sourced engineering materials (`density_g_cm3`, `yield_strength_mpa`, `elastic_modulus_gpa`, `source_reference`) and bind them to classes for CAD mass computation. |
+| `POST P/revisions/{key}/structural-evidence`, `GET P/alternatives`, `GET P/alternatives/compare` | Record `geometry_only` or `imported_external` FEA inputs and perform conservative comparisons (`simulation_evidence_required`, `incompatible_evidence`, or `comparable_review_required`, always `review_required=true`). |
+| `POST P/revisions/{key}/drawings/checks/{check_id}/explain`, `POST P/alternatives/compare/explain` | Optional `mechdex-g04-v1` AI explanation gated by `MECHDEX_AI_ENABLED`, structured ID verification, and deterministic skips on unsupported formats or missing simulation evidence. |
 
 ## Executed examples
 

@@ -5,17 +5,15 @@ import os
 from contextlib import asynccontextmanager
 from ipaddress import ip_address
 
-from fastapi import APIRouter, Depends, FastAPI, Request, Response
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from starlette.middleware.trustedhost import TrustedHostMiddleware
-
 import access
 import ai_service
+import alternatives
+import bom
 import bundles
 import components
 import dashboard
 import demo
+import drawings
 import paths
 import policies
 import projects
@@ -24,6 +22,10 @@ import reviews
 import revisions
 import store
 from contracts import Wire
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 
 class Error(Wire):
@@ -165,6 +167,9 @@ def create_app(mode="protected", url=None):
     secured.include_router(paths.router)
     secured.include_router(policies.router)
     secured.include_router(revisions.router)
+    secured.include_router(drawings.router)
+    secured.include_router(bom.router)
+    secured.include_router(alternatives.router)
     secured.include_router(ai_service.router)
     api.include_router(secured)
     return api

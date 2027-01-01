@@ -29,6 +29,9 @@ import {
 import { download, type ReviewData } from "./reviewData";
 import { Problem } from "./api";
 import { ReviewIntelligencePanel } from "./ReviewIntelligencePanel";
+import { ReviewDrawingPanel } from "./ReviewDrawingPanel";
+import { BomQuantitiesPanel } from "./BomQuantitiesPanel";
+import { AlternativesPanel } from "./AlternativesPanel";
 import "./review.css";
 
 type Props = { c: Controls; r: Revision; b?: Bundle; data: ReviewData };
@@ -1096,6 +1099,23 @@ export default function Review(props: Props) {
         </a>
       </section>
       <Audit {...props} />
+      <ReviewDrawingPanel
+        c={c}
+        r={r}
+        b={b}
+        approvedHead={
+          !!b &&
+          current(b, c.status) &&
+          d.decisions.at(-1)?.decision === "approve"
+        }
+      />
+      <BomQuantitiesPanel
+        c={c}
+        projectId={r.project_id}
+        revisionId={r.id}
+        inspectBaseHref={inspect(c.ids, b?.id ?? "")}
+      />
+      <AlternativesPanel c={c} projectId={r.project_id} revisionId={r.id} />
     </div>
   );
 }

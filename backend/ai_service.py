@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
+import re
 import threading
 from collections.abc import Callable
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
-
 import ai_config
 import ai_provider
+import alternatives
 import bundles
+import components
+import drawings
 import paths
 import recommendations
 import store
 from access import audit, membership, transaction
 from contracts import Wire
+from fastapi import APIRouter, HTTPException, Request
 
 router = APIRouter(prefix="/api")
 
@@ -52,6 +55,7 @@ class AIStatus(Wire):
     model: str | None = None
     prompt_version: str = ai_provider.PROMPT_VERSION
     recommendation_prompt_version: str = ai_provider.PROMPT_VERSION_G03
+    g04_prompt_version: str = ai_provider.PROMPT_VERSION_G04
     advisory_only: Literal[True] = True
     reason_code: str | None = None
 
@@ -70,6 +74,11 @@ class IntelligenceRequest(Wire):
     bundle_id: UUID | None = None
     base_bundle_id: UUID | None = None
     mapping_version: int | None = None
+
+
+class CompareExplainRequest(Wire):
+    baseline_id: UUID
+    candidate_id: UUID
 
 
 class DeterministicFacts(Wire):
@@ -227,6 +236,26 @@ class ComparisonSummaryResponse(Wire):
     reason_code: str | None = None
     intelligence: recommendations.RevisionIntelligence
     summary: ai_provider.RenderedComparisonSummary | None = None
+    provenance: Provenance
+
+
+class DrawingCheckExplanation(Wire):
+    version: Literal["4"] = "4"
+    advisory_only: Literal[True] = True
+    status: G03Status
+    reason_code: str | None = None
+    check_report: drawings.DrawingCheckReport
+    explanation: ai_provider.RenderedG04Explanation | None = None
+    provenance: Provenance
+
+
+class AlternativesExplanation(Wire):
+    version: Literal["4"] = "4"
+    advisory_only: Literal[True] = True
+    status: G03Status
+    reason_code: str | None = None
+    comparison: alternatives.StructuralComparisonReport
+    explanation: ai_provider.RenderedG04Explanation | None = None
     provenance: Provenance
 
 
@@ -646,10 +675,12 @@ def _execute_bounded_inference(
     context: Any,
     reauthorize_fn: Callable[[Any, UUID], bool],
     skip_code: str | None = None,
-    mode: Literal["explain", "recommend"] = "explain",
+    mode: Literal["explain", "recommend", "g04"] = "explain",
 ) -> tuple[str, str | None, bool, Any, Provenance]:
     prompt_ver = (
-        ai_provider.PROMPT_VERSION_G03
+        ai_provider.PROMPT_VERSION_G04
+        if mode == "g04"
+        else ai_provider.PROMPT_VERSION_G03
         if mode == "recommend"
         else ai_provider.PROMPT_VERSION
     )
@@ -736,7 +767,9 @@ def _execute_bounded_inference(
 
     try:
         result = (
-            provider.recommend(context)
+            provider.analyze_g04(context)
+            if mode == "g04"
+            else provider.recommend(context)
             if mode == "recommend"
             else provider.explain(context)
         )
@@ -752,7 +785,9 @@ def _execute_bounded_inference(
 
     if result.status == "ok":
         explanation, verify_err = (
-            ai_provider.verify_g03_output(result.raw_text, context)
+            ai_provider.verify_g04_output(result.raw_text, context)
+            if mode == "g04"
+            else ai_provider.verify_g03_output(result.raw_text, context)
             if mode == "recommend"
             else ai_provider.verify_output(result.raw_text, context)
         )
@@ -1363,5 +1398,347 @@ def summarize_revision_intelligence(
         reason_code=reason_code,
         intelligence=intel,
         summary=summary_obj,
+        provenance=prov,
+    )
+
+
+def _load_drawing_check_report(
+    db, project: UUID, key: UUID, check_id: UUID
+) -> drawings.DrawingCheckReport:
+    components.revision(db, project, key)
+    r = components.require(
+        db.execute(
+            """SELECT id,seq,project_id,model_id,revision_id,bundle_id,source_filename,
+               source_digest,source_format,overall_status,report,author,created
+               FROM drawing_checks WHERE project_id=%s AND revision_id=%s AND id=%s""",
+            (project, key, check_id),
+        ).fetchone()
+    )
+    rep = r["report"]
+    return drawings.DrawingCheckReport(
+        id=r["id"],
+        seq=r["seq"],
+        project_id=r["project_id"],
+        model_id=r["model_id"],
+        revision_id=r["revision_id"],
+        bundle_id=r["bundle_id"],
+        source_filename=r["source_filename"],
+        source_digest=r["source_digest"],
+        source_format=r["source_format"],
+        overall_status=r["overall_status"],
+        verified_count=rep["verified_count"],
+        mismatch_count=rep["mismatch_count"],
+        missing_count=rep["missing_count"],
+        unknown_count=rep["unknown_count"],
+        unsupported_count=rep["unsupported_count"],
+        items=[drawings.DrawingCheckItem(**it) for it in rep["items"]],
+        limitations=rep.get("limitations", drawings.LIMITATIONS_CHECKER),
+        author=r["author"],
+        created=r["created"],
+    )
+
+
+def _drawing_check_context(
+    report: drawings.DrawingCheckReport,
+) -> tuple[ai_provider.G04EvidenceContext, str | None]:
+    facts: list[ai_provider.EvidenceFact] = [
+        ai_provider.EvidenceFact(
+            fact_id="fact_check_summary",
+            role="overall_status",
+            relation=f"overall_status={report.overall_status}",
+            statement=(
+                f"Drawing check status is {report.overall_status}: {report.verified_count} verified, "
+                f"{report.mismatch_count} mismatches, {report.missing_count} missing fields, "
+                f"{report.unknown_count} unknown standards."
+            ),
+        )
+    ]
+    allowed_nums: list[float] = [
+        float(report.verified_count),
+        float(report.mismatch_count),
+        float(report.missing_count),
+        float(report.unknown_count),
+    ]
+    req_ids = ["fact_check_summary"]
+    non_ok = [
+        it
+        for it in report.items
+        if it.status
+        in ("mismatch", "missing_required_field", "unreadable", "ambiguous", "unknown")
+    ]
+    for idx, it in enumerate(non_ok[:8]):
+        fid = f"fact_item_{idx + 1}"
+        # Keep anonymized field_id and verified numeric comparison only; avoid echoing raw filenames.
+        facts.append(
+            ai_provider.EvidenceFact(
+                fact_id=fid,
+                role=it.status,
+                relation=f"field={it.field_id};status={it.status}",
+                statement=f"{it.field_id} ({it.status}): {it.reason} Action: {it.corrective_action}",
+            )
+        )
+        if it.status == "mismatch" and len(req_ids) < 4:
+            req_ids.append(fid)
+        for num_txt in re.findall(
+            r"-?\d+(?:\.\d+)?", f"{it.expected_rule} {it.observed_value or ''}"
+        ):
+            try:
+                allowed_nums.append(float(num_txt))
+            except ValueError:
+                pass
+    limits = [
+        ai_provider.LimitationFact(
+            limitation_id="lim_checker_scope",
+            statement="Bounded ASCII DXF checker covers documented MechDex templates only; unconfigured tolerances and weld standards remain unknown.",
+        ),
+        ai_provider.LimitationFact(
+            limitation_id="lim_advisory",
+            statement="Advisory summary only; no drafting release or standards certification is granted.",
+        ),
+    ]
+    skip_code = (
+        "unsupported_drawing_format" if report.overall_status == "unsupported" else None
+    )
+    ctx = ai_provider.G04EvidenceContext(
+        subject_id=report.id,
+        kind="drawing_check",
+        overall_status=report.overall_status,
+        facts=facts,
+        required_fact_ids=req_ids,
+        limitations=limits,
+        required_limitation_ids=["lim_checker_scope", "lim_advisory"],
+        allowed_numbers=sorted(set(allowed_nums)),
+    )
+    return ctx, skip_code
+
+
+def _alternatives_context(
+    comp: alternatives.StructuralComparisonReport,
+) -> tuple[ai_provider.G04EvidenceContext, str | None]:
+    facts: list[ai_provider.EvidenceFact] = [
+        ai_provider.EvidenceFact(
+            fact_id="fact_comp_status",
+            role="comparison_status",
+            relation=f"comparison_status={comp.comparison_status}",
+            statement=f"Structural comparison status is {comp.comparison_status}: {comp.summary}",
+        )
+    ]
+    req_ids = ["fact_comp_status"]
+    allowed_nums: list[float] = []
+    if (
+        comp.mass_delta_kg is not None
+        and comp.baseline.cad_mass_kg is not None
+        and comp.candidate.cad_mass_kg is not None
+    ):
+        facts.append(
+            ai_provider.EvidenceFact(
+                fact_id="fact_mass_delta",
+                role="mass_delta_kg",
+                quantity=comp.mass_delta_kg,
+                relation="candidate_mass - baseline_mass (kg)",
+                statement=f"CAD mass changed from {comp.baseline.cad_mass_kg:g} kg to {comp.candidate.cad_mass_kg:g} kg (delta {comp.mass_delta_kg:+g} kg).",
+            )
+        )
+        allowed_nums.extend(
+            [
+                comp.baseline.cad_mass_kg,
+                comp.candidate.cad_mass_kg,
+                comp.mass_delta_kg,
+                abs(comp.mass_delta_kg),
+            ]
+        )
+    if comp.baseline.load_magnitude_n is not None:
+        allowed_nums.append(comp.baseline.load_magnitude_n)
+    if comp.candidate.load_magnitude_n is not None:
+        allowed_nums.append(comp.candidate.load_magnitude_n)
+    if (
+        comp.stress_delta_mpa is not None
+        and comp.baseline.max_von_mises_mpa is not None
+        and comp.candidate.max_von_mises_mpa is not None
+    ):
+        facts.append(
+            ai_provider.EvidenceFact(
+                fact_id="fact_stress_delta",
+                role="stress_delta_mpa",
+                quantity=comp.stress_delta_mpa,
+                relation="candidate_stress - baseline_stress (MPa)",
+                statement=(
+                    f"Max von Mises stress went from {comp.baseline.max_von_mises_mpa:g} MPa to "
+                    f"{comp.candidate.max_von_mises_mpa:g} MPa (delta {comp.stress_delta_mpa:+g} MPa; SF {comp.baseline_safety_factor:g} vs {comp.candidate_safety_factor:g})."
+                ),
+            )
+        )
+        req_ids.append("fact_stress_delta")
+        allowed_nums.extend(
+            [
+                comp.baseline.max_von_mises_mpa,
+                comp.candidate.max_von_mises_mpa,
+                comp.stress_delta_mpa,
+                abs(comp.stress_delta_mpa),
+            ]
+        )
+    if (
+        comp.displacement_delta_mm is not None
+        and comp.baseline.max_displacement_mm is not None
+        and comp.candidate.max_displacement_mm is not None
+    ):
+        facts.append(
+            ai_provider.EvidenceFact(
+                fact_id="fact_disp_delta",
+                role="displacement_delta_mm",
+                quantity=comp.displacement_delta_mm,
+                unit="mm",
+                relation="candidate_displacement - baseline_displacement (mm)",
+                statement=(
+                    f"Max displacement changed from {comp.baseline.max_displacement_mm:g} mm to "
+                    f"{comp.candidate.max_displacement_mm:g} mm (delta {comp.displacement_delta_mm:+g} mm)."
+                ),
+            )
+        )
+        allowed_nums.extend(
+            [
+                comp.baseline.max_displacement_mm,
+                comp.candidate.max_displacement_mm,
+                comp.displacement_delta_mm,
+                abs(comp.displacement_delta_mm),
+            ]
+        )
+    for idx, reason in enumerate(comp.incompatibility_reasons[:4]):
+        fid = f"fact_incompat_{idx + 1}"
+        facts.append(
+            ai_provider.EvidenceFact(
+                fact_id=fid,
+                role="incompatibility",
+                relation="comparability_check",
+                statement=reason,
+            )
+        )
+        if len(req_ids) < 3:
+            req_ids.append(fid)
+
+    limits = [
+        ai_provider.LimitationFact(
+            limitation_id="lim_external_fea",
+            statement="External simulation evidence only; mass reduction alone never establishes safety or structural adequacy.",
+        ),
+        ai_provider.LimitationFact(
+            limitation_id="lim_human_review",
+            statement="Qualified engineering review is required; no design-code certification or fabrication release is granted.",
+        ),
+    ]
+    skip_code = (
+        "simulation_evidence_required"
+        if comp.comparison_status == "simulation_evidence_required"
+        else None
+    )
+    ctx = ai_provider.G04EvidenceContext(
+        subject_id=comp.candidate.id,
+        kind="structural_comparison",
+        overall_status=comp.comparison_status,
+        facts=facts,
+        required_fact_ids=req_ids,
+        limitations=limits,
+        required_limitation_ids=["lim_external_fea", "lim_human_review"],
+        allowed_numbers=sorted(set(allowed_nums)),
+    )
+    return ctx, skip_code
+
+
+@router.post(
+    "/projects/{project}/revisions/{key}/drawings/checks/{check_id}/explain",
+    response_model=DrawingCheckExplanation,
+)
+def explain_drawing_check(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    check_id: UUID,
+) -> DrawingCheckExplanation:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        rep = _load_drawing_check_report(db, project, key, check_id)
+        ctx, skip_code = _drawing_check_context(rep)
+        actor_id = actor
+
+    def _reauth(db, _actor) -> bool:
+        _load_drawing_check_report(db, project, key, check_id)
+        return False
+
+    status_out, reason_code, _stale, expl, prov = _execute_bounded_inference(
+        request,
+        project=project,
+        actor_id=actor_id,
+        audit_prefix="ai.drawing_check",
+        audit_subject=check_id,
+        slot_key=(
+            str(actor_id),
+            str(project),
+            str(key),
+            "drawing_check",
+            str(check_id),
+        ),
+        context=ctx,
+        reauthorize_fn=_reauth,
+        skip_code=skip_code,
+        mode="g04",
+    )
+    return DrawingCheckExplanation(
+        status=status_out,  # type: ignore[arg-type]
+        reason_code=reason_code,
+        check_report=rep,
+        explanation=expl,
+        provenance=prov,
+    )
+
+
+@router.post(
+    "/projects/{project}/alternatives/compare/explain",
+    response_model=AlternativesExplanation,
+)
+def explain_alternatives_comparison(
+    request: Request,
+    project: UUID,
+    body: CompareExplainRequest,
+) -> AlternativesExplanation:
+    if body.baseline_id == body.candidate_id:
+        raise HTTPException(
+            409, "Choose distinct baseline and candidate evidence records."
+        )
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        base = alternatives._fetch_evidence_record(db, project, body.baseline_id)
+        cand = alternatives._fetch_evidence_record(db, project, body.candidate_id)
+        comp = alternatives.evaluate_comparison(project, base, cand)
+        ctx, skip_code = _alternatives_context(comp)
+        actor_id = actor
+
+    def _reauth(db, _actor) -> bool:
+        alternatives._fetch_evidence_record(db, project, body.baseline_id)
+        alternatives._fetch_evidence_record(db, project, body.candidate_id)
+        return False
+
+    status_out, reason_code, _stale, expl, prov = _execute_bounded_inference(
+        request,
+        project=project,
+        actor_id=actor_id,
+        audit_prefix="ai.alternatives",
+        audit_subject=body.candidate_id,
+        slot_key=(
+            str(actor_id),
+            str(project),
+            "alternatives",
+            str(body.baseline_id),
+            str(body.candidate_id),
+        ),
+        context=ctx,
+        reauthorize_fn=_reauth,
+        skip_code=skip_code,
+        mode="g04",
+    )
+    return AlternativesExplanation(
+        status=status_out,  # type: ignore[arg-type]
+        reason_code=reason_code,
+        comparison=comp,
+        explanation=expl,
         provenance=prov,
     )
