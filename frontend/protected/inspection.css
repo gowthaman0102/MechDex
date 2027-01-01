@@ -149,3 +149,59 @@ main:has(.inspection) {
   background: #edf2f7;
   color: #3b5266;
 }
+.inspection .g03SubPanel {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed #c7d6e2;
+}
+.inspection .g03ActionList,
+.inspection .g03RelatedList,
+.inspection .g03GroupList {
+  list-style: none;
+  padding: 0;
+  margin: 0.35rem 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.inspection .g03Action,
+.inspection .g03GroupCard {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #d7e2eb;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.inspection .g03ActionSelected {
+  border-color: #0b8cba;
+  background: #eff7fb;
+}
+.inspection .g03RelatedList li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+}
+.inspection .worklistPanel {
+  margin-top: 0.75rem;
+}
+.inspection .g03GroupList {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.inspection .g03TableWrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 0.6rem;
+}
+.inspection .g03TableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.inspection .g03TableWrap th,
+.inspection .g03TableWrap td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid #d7e2eb;
+  text-align: left;
+  vertical-align: top;
+}

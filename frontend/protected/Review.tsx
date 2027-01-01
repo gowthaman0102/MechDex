@@ -28,6 +28,7 @@ import {
 } from "./reviewCore";
 import { download, type ReviewData } from "./reviewData";
 import { Problem } from "./api";
+import { ReviewIntelligencePanel } from "./ReviewIntelligencePanel";
 import "./review.css";
 
 type Props = { c: Controls; r: Revision; b?: Bundle; data: ReviewData };
@@ -1039,6 +1040,15 @@ export default function Review(props: Props) {
         )}
       </section>
       <Compare {...props} />
+      <ReviewIntelligencePanel
+        c={c}
+        projectId={r.project_id}
+        targetRevisionId={r.id}
+        targetRunId={b?.run_id ?? r.run_id}
+        targetBundleId={b?.id}
+        priorBundle={d.prior}
+        previousRevision={d.previous}
+      />
       {b && (
         <>
           <Decision {...props} b={b} />

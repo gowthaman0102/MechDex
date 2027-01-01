@@ -10,6 +10,7 @@ import {
 import { Precision } from "./Precision";
 import { volume } from "./values";
 import {
+  useCallback,
   useMemo,
   useLayoutEffect,
   useRef,
@@ -25,6 +26,8 @@ import type {
   Rule,
   Finding,
   Policy,
+  RelatedCheckRef,
+  WorklistPriorityItem,
 } from "./wire";
 import { assets, overlay, witness, matches, type Frozen } from "./inspection";
 import { mount, views, type Display } from "./scene";
@@ -32,6 +35,8 @@ import type { Controls } from "./workspace";
 import { inspect, link, review } from "./routes";
 import AccessChecks from "./AccessChecks";
 import { FindingAdvice } from "./FindingAdvice";
+import type { AdviceScope } from "./findingAdviceLogic";
+import { WorklistPanel } from "./WorklistPanel";
 import "./inspection.css";
 export type Initial = {
   sync: (next: string) => void;
@@ -360,6 +365,129 @@ export default function Inspection({
     setPair([]);
     two(false);
   }
+  function jumpCheck(
+    kind: string,
+    checkId: string,
+    resultId?: string | null,
+    obstacleId?: string | null
+  ) {
+    if (kind === "static") {
+      const target = r.pairs.find((p) => p.id === checkId);
+      if (target) show(target);
+    } else if (resultId) {
+      location.hash = inspect(ids, bundle?.id, resultId, "", obstacleId ?? "");
+    }
+  }
+  const jumpCheckRef = useRef(jumpCheck);
+  jumpCheckRef.current = jumpCheck;
+  const locateRef = useRef(locateSelection);
+  locateRef.current = locateSelection;
+  const poseRef = useRef(locateContactPose);
+  poseRef.current = locateContactPose;
+  const handleJumpWorklist = useCallback(
+    (it: WorklistPriorityItem) =>
+      jumpCheckRef.current(it.kind, it.check_id, it.result_id, it.obstacle_id),
+    []
+  );
+  const handleSelectCheck = useCallback(
+    (ref: RelatedCheckRef) =>
+      jumpCheckRef.current(
+        ref.kind,
+        ref.check_id,
+        ref.result_id,
+        ref.obstacle_id
+      ),
+    []
+  );
+  const handleLocateTarget = useCallback(() => locateRef.current?.(), []);
+  const handleLocatePose = useCallback(() => poseRef.current?.(), []);
+  const accessChecksPanel = useMemo(
+    () => <AccessChecks c={c} specs={initial.specs} rules={initial.rules} />,
+    [c, initial.specs, initial.rules]
+  );
+  const findingAdvice = useMemo<{
+    key: string;
+    locateLabel: string;
+    poseLabel?: string;
+    hasPose: boolean;
+    scope: AdviceScope;
+  } | null>(() => {
+    if (motion && m && inputs && s) {
+      return {
+        key: [
+          c.identity.id,
+          c.p?.role ?? "",
+          r.project_id,
+          r.model_id,
+          r.id,
+          m.run_id,
+          bundle?.id ?? "",
+          m.spec_id,
+          m.id,
+          obs?.obstacle_id ?? "whole",
+        ].join("/"),
+        locateLabel: obs ? "Locate obstacle in 3D" : "Locate path in 3D",
+        poseLabel:
+          obs?.first_contact_mm != null
+            ? `Jump to contact pose (${obs.first_contact_mm} mm)`
+            : undefined,
+        hasPose: obs?.first_contact_mm != null && length > 0,
+        scope: {
+          kind: "path",
+          projectId: r.project_id,
+          modelId: r.model_id,
+          revisionId: r.id,
+          runId: m.run_id,
+          specId: m.spec_id,
+          resultId: m.id,
+          obstacleId: obs?.obstacle_id,
+          bundleId: bundle?.id,
+        },
+      };
+    }
+    if (f) {
+      return {
+        key: [
+          c.identity.id,
+          c.p?.role ?? "",
+          r.project_id,
+          r.model_id,
+          r.id,
+          r.run_id,
+          bundle?.id ?? "",
+          f.id,
+        ].join("/"),
+        locateLabel: "Locate pair in 3D",
+        hasPose: false,
+        scope: {
+          kind: "static",
+          projectId: r.project_id,
+          modelId: r.model_id,
+          revisionId: r.id,
+          runId: r.run_id,
+          findingId: f.id,
+          bundleId: bundle?.id,
+        },
+      };
+    }
+    return null;
+  }, [
+    c.identity.id,
+    c.p?.role,
+    motion,
+    m,
+    inputs,
+    s,
+    f,
+    r.project_id,
+    r.model_id,
+    r.id,
+    r.run_id,
+    bundle?.id,
+    obs?.obstacle_id,
+    obs?.first_contact_mm,
+    length,
+  ]);
   const checks = [
     ...r.pairs.map((x) => ({
       id: x.id,
@@ -803,43 +931,6 @@ export default function Inspection({
                 {JSON.stringify(inputs.spec.nominal)} ·{" "}
                 {JSON.stringify(inputs.binding)}
               </details>
-              <FindingAdvice
-                key={[
-                  c.identity.id,
-                  c.p?.role ?? "",
-                  r.project_id,
-                  r.model_id,
-                  r.id,
-                  m.run_id,
-                  bundle?.id ?? "",
-                  m.spec_id,
-                  m.id,
-                  obs?.obstacle_id ?? "whole",
-                ].join("/")}
-                c={c}
-                revisionNumber={r.number}
-                onLocateTarget={valid ? locateSelection : undefined}
-                locateLabel={
-                  obs ? "Locate obstacle in 3D" : "Locate path in 3D"
-                }
-                onLocatePose={locateContactPose}
-                poseLabel={
-                  obs?.first_contact_mm != null
-                    ? `Jump to contact pose (${obs.first_contact_mm} mm)`
-                    : undefined
-                }
-                scope={{
-                  kind: "path",
-                  projectId: r.project_id,
-                  modelId: r.model_id,
-                  revisionId: r.id,
-                  runId: m.run_id,
-                  specId: m.spec_id,
-                  resultId: m.id,
-                  obstacleId: obs?.obstacle_id,
-                  bundleId: bundle?.id,
-                }}
-              />
             </>
           )}
           {f && (
@@ -861,31 +952,6 @@ export default function Inspection({
                   {f.severity} severity
                 </p>
               </div>
-              <FindingAdvice
-                key={[
-                  c.identity.id,
-                  c.p?.role ?? "",
-                  r.project_id,
-                  r.model_id,
-                  r.id,
-                  r.run_id,
-                  bundle?.id ?? "",
-                  f.id,
-                ].join("/")}
-                c={c}
-                revisionNumber={r.number}
-                onLocateTarget={valid ? locateSelection : undefined}
-                locateLabel="Locate pair in 3D"
-                scope={{
-                  kind: "static",
-                  projectId: r.project_id,
-                  modelId: r.model_id,
-                  revisionId: r.id,
-                  runId: r.run_id,
-                  findingId: f.id,
-                  bundleId: bundle?.id,
-                }}
-              />
             </>
           )}
           {!motion && !f && pair.length === 0 && (
@@ -968,6 +1034,21 @@ export default function Inspection({
                 </p>
               )}
             </details>
+          )}
+          {findingAdvice && (
+            <FindingAdvice
+              key={findingAdvice.key}
+              c={c}
+              revisionNumber={r.number}
+              onLocateTarget={valid ? handleLocateTarget : undefined}
+              locateLabel={findingAdvice.locateLabel}
+              onLocatePose={
+                findingAdvice.hasPose ? handleLocatePose : undefined
+              }
+              poseLabel={findingAdvice.poseLabel}
+              scope={findingAdvice.scope}
+              onSelectCheck={handleSelectCheck}
+            />
           )}
           <p>Only the evaluated scope applies. No fabrication approval.</p>
         </section>
@@ -1178,7 +1259,15 @@ export default function Inspection({
           ))}
         </section>
       </div>
-      <AccessChecks c={c} specs={initial.specs} rules={initial.rules} />
+      <WorklistPanel
+        c={c}
+        projectId={r.project_id}
+        revisionId={r.id}
+        runId={bundle?.run_id ?? r.run_id}
+        bundleId={bundle?.id}
+        onJumpToItem={handleJumpWorklist}
+      />
+      {accessChecksPanel}
     </div>
   );
 }

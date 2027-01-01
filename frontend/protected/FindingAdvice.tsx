@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Problem } from "./api";
 import type { Controls } from "./workspace";
-import type { AIStatus } from "./wire";
+import type { AIStatus, RelatedCheckRef } from "./wire";
+import { RecommendPanel } from "./RecommendPanel";
 import {
   buildExplainRequest,
   describeStatus,
@@ -21,6 +22,7 @@ type Props = {
   locateLabel?: string;
   onLocatePose?: () => void;
   poseLabel?: string;
+  onSelectCheck?: (ref: RelatedCheckRef) => void;
 };
 
 type ViewState =
@@ -30,7 +32,7 @@ type ViewState =
   | { kind: "done"; result: AdviceResult }
   | { kind: "error"; message: string; retryable: boolean };
 
-export function FindingAdvice({
+export const FindingAdvice = memo(function FindingAdvice({
   c,
   scope,
   revisionNumber,
@@ -38,6 +40,7 @@ export function FindingAdvice({
   locateLabel,
   onLocatePose,
   poseLabel,
+  onSelectCheck,
 }: Props) {
   const [aiStatus, setAiStatus] = useState<AIStatus | null>(null);
   const [state, setState] = useState<ViewState>({ kind: "idle" });
@@ -59,7 +62,13 @@ export function FindingAdvice({
           signal: statusAbort.signal,
         });
         if (res.status === 401 || res.status === 403) {
-          if (mounted.current && c.active()) c.refresh("Check access.");
+          if (mounted.current && c.active()) {
+            setAiStatus({
+              enabled: false,
+              status: "unavailable",
+              reason_code: "status_unavailable",
+            });
+          }
           return;
         }
         if (!res.ok) throw new Problem(res.status);
@@ -348,6 +357,12 @@ export function FindingAdvice({
           </p>
         </div>
       )}
+      <RecommendPanel
+        c={c}
+        scope={scope}
+        aiStatus={aiStatus}
+        onSelectCheck={onSelectCheck}
+      />
     </aside>
   );
-}
+});

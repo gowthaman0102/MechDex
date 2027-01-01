@@ -44,9 +44,9 @@ Read [architecture and roadmap](docs/ARCHITECTURE.md) and [test instructions and
 See the [B02 guide](docs/B02.md) for component identity, review permissions, versioned policy, run selection and safe upgrades. The existing frontend stays in the isolated demo.
 
 
-## G01–G02 · Startup diagnostics and explainable AI validation
+## G01–G03 · Startup diagnostics, explainable AI & corrective intelligence
 
-See [startup diagnostics and explainable AI guide](docs/AI_FOUNDATION.md) and [`.env.example`](.env.example). Read-only checks run via `.\.venv\Scripts\python.exe backend/startup_check.py`. Runtime AI explanations (`mechdex-explain-v2`) are disabled by default (`MECHDEX_AI_ENABLED=false`) and use a configurable loopback-only Ollama adapter (`qwen3:8b`) with server-built evidence catalogs, strict semantic verification, and deterministic fallback for both static pair findings and saved path/obstacle checks (`installation`, `removal`, `maintenance`, `tool`).
+See [startup diagnostics, explainable AI & G03 corrective intelligence guide](docs/AI_FOUNDATION.md) and [`.env.example`](.env.example). Read-only checks run via `.\.venv\Scripts\python.exe backend/startup_check.py`. Deterministic G03 focused guidance, evaluation worklist prioritization, and revision intelligence routes remain always available offline; runtime AI explanations (`mechdex-explain-v2`) and corrective synthesis (`mechdex-recommend-v3`) are disabled by default (`MECHDEX_AI_ENABLED=false`) and use a configurable loopback-only Ollama adapter (`qwen3:8b`) with server-built evidence catalogs, strict semantic verification, and deterministic fallback across static pair findings, saved path/obstacle checks (`installation`, `removal`, `maintenance`, `tool`), Inspector worklists, and Review revision comparisons.
 
 ## Protected application through V03 R2
 

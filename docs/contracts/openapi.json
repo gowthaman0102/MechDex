@@ -52,6 +52,11 @@
             ],
             "title": "Reason Code"
           },
+          "recommendation_prompt_version": {
+            "default": "mechdex-recommend-v3",
+            "title": "Recommendation Prompt Version",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "ready",
@@ -68,6 +73,88 @@
           "status"
         ],
         "title": "AIStatus",
+        "type": "object"
+      },
+      "ActionOption": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "title": "Action Id",
+            "type": "string"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "category": {
+            "enum": [
+              "geometry_layout",
+              "policy_review",
+              "interface_disposition",
+              "neighbor_recheck",
+              "motion_envelope",
+              "evidence_recovery",
+              "retain_baseline"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "dependencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "eligible_fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eligible Fact Ids",
+            "type": "array"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "target_condition": {
+            "title": "Target Condition",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trade_offs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Trade Offs",
+            "type": "array"
+          },
+          "verification_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Verification Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action_id",
+          "title",
+          "category",
+          "rationale",
+          "target_condition",
+          "assumptions",
+          "trade_offs",
+          "dependencies",
+          "verification_steps"
+        ],
+        "title": "ActionOption",
         "type": "object"
       },
       "Advice": {
@@ -770,6 +857,149 @@
           "rows"
         ],
         "title": "Comparison",
+        "type": "object"
+      },
+      "ComparisonSummaryCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria_or_route_changed": {
+            "title": "Criteria Or Route Changed",
+            "type": "integer"
+          },
+          "improved_open": {
+            "title": "Improved Open",
+            "type": "integer"
+          },
+          "incomplete_or_unsupported": {
+            "title": "Incomplete Or Unsupported",
+            "type": "integer"
+          },
+          "new_issue": {
+            "title": "New Issue",
+            "type": "integer"
+          },
+          "path_obstacle_count_baseline": {
+            "title": "Path Obstacle Count Baseline",
+            "type": "integer"
+          },
+          "path_obstacle_count_target": {
+            "title": "Path Obstacle Count Target",
+            "type": "integer"
+          },
+          "persistent_issue": {
+            "title": "Persistent Issue",
+            "type": "integer"
+          },
+          "resolved_provisional_or_context": {
+            "title": "Resolved Provisional Or Context",
+            "type": "integer"
+          },
+          "resolved_verified": {
+            "title": "Resolved Verified",
+            "type": "integer"
+          },
+          "review_required": {
+            "title": "Review Required",
+            "type": "integer"
+          },
+          "still_clear": {
+            "title": "Still Clear",
+            "type": "integer"
+          },
+          "total_compared_rows": {
+            "title": "Total Compared Rows",
+            "type": "integer"
+          },
+          "unverified_or_dropped": {
+            "title": "Unverified Or Dropped",
+            "type": "integer"
+          },
+          "worsened_issue": {
+            "title": "Worsened Issue",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_compared_rows",
+          "resolved_verified",
+          "resolved_provisional_or_context",
+          "improved_open",
+          "persistent_issue",
+          "worsened_issue",
+          "new_issue",
+          "still_clear",
+          "review_required",
+          "criteria_or_route_changed",
+          "incomplete_or_unsupported",
+          "unverified_or_dropped",
+          "path_obstacle_count_baseline",
+          "path_obstacle_count_target"
+        ],
+        "title": "ComparisonSummaryCounts",
+        "type": "object"
+      },
+      "ComparisonSummaryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "advisory_only": {
+            "const": true,
+            "default": true,
+            "title": "Advisory Only",
+            "type": "boolean"
+          },
+          "intelligence": {
+            "$ref": "#/components/schemas/RevisionIntelligence"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "disabled",
+              "unavailable",
+              "invalid_output",
+              "timeout",
+              "error",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderedComparisonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "const": "3",
+            "default": "3",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "intelligence",
+          "provenance"
+        ],
+        "title": "ComparisonSummaryResponse",
         "type": "object"
       },
       "Component": {
@@ -1711,6 +1941,108 @@
         "title": "Evaluate",
         "type": "object"
       },
+      "EvaluationWorklist": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ScopeCoverage"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/WorklistGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "head": {
+            "title": "Head",
+            "type": "boolean"
+          },
+          "inference_eligible": {
+            "title": "Inference Eligible",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorklistPriorityItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model_id": {
+            "format": "uuid",
+            "title": "Model Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "revision_id": {
+            "format": "uuid",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "skip_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Code"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project_id",
+          "model_id",
+          "revision_id",
+          "run_id",
+          "stale",
+          "head",
+          "coverage",
+          "groups",
+          "items",
+          "inference_eligible"
+        ],
+        "title": "EvaluationWorklist",
+        "type": "object"
+      },
       "Event": {
         "additionalProperties": false,
         "properties": {
@@ -2531,6 +2863,266 @@
         "title": "FindingExplanation",
         "type": "object"
       },
+      "FocusedGuidance": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionOption"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "affected_labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Labels",
+            "type": "array"
+          },
+          "affected_occurrences": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Affected Occurrences",
+            "type": "array"
+          },
+          "allowed_action_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Action Ids",
+            "type": "array"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "condition_summary": {
+            "title": "Condition Summary",
+            "type": "string"
+          },
+          "controlling_rule": {
+            "title": "Controlling Rule",
+            "type": "string"
+          },
+          "inference_eligible": {
+            "default": true,
+            "title": "Inference Eligible",
+            "type": "boolean"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "measured_condition": {
+            "title": "Measured Condition",
+            "type": "string"
+          },
+          "model_id": {
+            "format": "uuid",
+            "title": "Model Id",
+            "type": "string"
+          },
+          "obstacle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obstacle Id"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "related_checks": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedCheckRef"
+            },
+            "title": "Related Checks",
+            "type": "array"
+          },
+          "revision_id": {
+            "format": "uuid",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scope_mode": {
+            "enum": [
+              "bundle",
+              "static_only",
+              "single_check"
+            ],
+            "title": "Scope Mode",
+            "type": "string"
+          },
+          "skip_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Code"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "spec_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Id"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_scope": {
+            "enum": [
+              "static_pair",
+              "path_obstacle",
+              "path_whole"
+            ],
+            "title": "Subject Scope",
+            "type": "string"
+          },
+          "target_condition": {
+            "title": "Target Condition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject_scope",
+          "subject_id",
+          "project_id",
+          "model_id",
+          "revision_id",
+          "run_id",
+          "scope_mode",
+          "condition_summary",
+          "controlling_rule",
+          "measured_condition",
+          "target_condition",
+          "affected_occurrences",
+          "affected_labels",
+          "actions",
+          "allowed_action_ids",
+          "related_checks",
+          "limitations"
+        ],
+        "title": "FocusedGuidance",
+        "type": "object"
+      },
+      "FocusedRecommendationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "advisory_only": {
+            "const": true,
+            "default": true,
+            "title": "Advisory Only",
+            "type": "boolean"
+          },
+          "guidance": {
+            "$ref": "#/components/schemas/FocusedGuidance"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderedRecommendation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "available",
+              "disabled",
+              "unavailable",
+              "invalid_output",
+              "timeout",
+              "error",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "const": "3",
+            "default": "3",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "guidance",
+          "provenance"
+        ],
+        "title": "FocusedRecommendationResponse",
+        "type": "object"
+      },
       "Grant": {
         "additionalProperties": false,
         "properties": {
@@ -2640,6 +3232,60 @@
           "csrf"
         ],
         "title": "Identity",
+        "type": "object"
+      },
+      "IntelligenceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base_bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Bundle Id"
+          },
+          "base_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Run Id"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "mapping_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping Version"
+          }
+        },
+        "title": "IntelligenceRequest",
         "type": "object"
       },
       "Interface": {
@@ -4606,6 +5252,309 @@
         "title": "PathMeasurement",
         "type": "object"
       },
+      "PathVerificationDelta": {
+        "additionalProperties": false,
+        "properties": {
+          "binding_status": {
+            "title": "Binding Status",
+            "type": "string"
+          },
+          "criteria_changed": {
+            "default": false,
+            "title": "Criteria Changed",
+            "type": "boolean"
+          },
+          "current_contact_interval_mm": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Contact Interval Mm"
+          },
+          "current_gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Gap Mm"
+          },
+          "current_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Outcome"
+          },
+          "current_result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Result Id"
+          },
+          "current_swept_overlap_mm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Swept Overlap Mm3"
+          },
+          "delta_id": {
+            "title": "Delta Id",
+            "type": "string"
+          },
+          "gap_delta_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Delta Mm"
+          },
+          "inherited_unbound_target": {
+            "default": false,
+            "title": "Inherited Unbound Target",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "legacy_change": {
+            "title": "Legacy Change",
+            "type": "string"
+          },
+          "lineage": {
+            "title": "Lineage",
+            "type": "string"
+          },
+          "missing_obstacles": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Missing Obstacles",
+            "type": "array"
+          },
+          "obstacle_count_after": {
+            "default": 0,
+            "title": "Obstacle Count After",
+            "type": "integer"
+          },
+          "obstacle_count_before": {
+            "default": 0,
+            "title": "Obstacle Count Before",
+            "type": "integer"
+          },
+          "obstacle_verification_ok": {
+            "default": true,
+            "title": "Obstacle Verification Ok",
+            "type": "boolean"
+          },
+          "physical_vs_policy_note": {
+            "title": "Physical Vs Policy Note",
+            "type": "string"
+          },
+          "previous_contact_interval_mm": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Contact Interval Mm"
+          },
+          "previous_gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Gap Mm"
+          },
+          "previous_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Outcome"
+          },
+          "previous_result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Result Id"
+          },
+          "previous_swept_overlap_mm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Swept Overlap Mm3"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "route_changed": {
+            "default": false,
+            "title": "Route Changed",
+            "type": "boolean"
+          },
+          "route_changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Route Changed Fields",
+            "type": "array"
+          },
+          "spec_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Id"
+          },
+          "swept_overlap_delta_mm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swept Overlap Delta Mm3"
+          },
+          "target_occurrence_after": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Occurrence After"
+          },
+          "target_occurrence_before": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Occurrence Before"
+          },
+          "verification_status": {
+            "enum": [
+              "verified_resolution",
+              "improved_but_open",
+              "persistent_issue",
+              "worsened_issue",
+              "new_issue",
+              "new_clear_check",
+              "still_clear",
+              "review_required",
+              "criteria_changed",
+              "route_changed",
+              "context_changed",
+              "incomplete_or_unsupported",
+              "unverified_correspondence",
+              "dropped_check"
+            ],
+            "title": "Verification Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delta_id",
+          "kind",
+          "lineage",
+          "binding_status",
+          "verification_status",
+          "legacy_change",
+          "physical_vs_policy_note",
+          "reasons"
+        ],
+        "title": "PathVerificationDelta",
+        "type": "object"
+      },
       "Policy": {
         "additionalProperties": false,
         "properties": {
@@ -4895,6 +5844,70 @@
         "title": "PreviewSolid",
         "type": "object"
       },
+      "PrioritiesSummaryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "advisory_only": {
+            "const": true,
+            "default": true,
+            "title": "Advisory Only",
+            "type": "boolean"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "disabled",
+              "unavailable",
+              "invalid_output",
+              "timeout",
+              "error",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderedPrioritiesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "const": "3",
+            "default": "3",
+            "title": "Version",
+            "type": "string"
+          },
+          "worklist": {
+            "$ref": "#/components/schemas/EvaluationWorklist"
+          }
+        },
+        "required": [
+          "status",
+          "worklist",
+          "provenance"
+        ],
+        "title": "PrioritiesSummaryResponse",
+        "type": "object"
+      },
       "Project": {
         "additionalProperties": false,
         "properties": {
@@ -5102,6 +6115,366 @@
           "request_key"
         ],
         "title": "Recheck",
+        "type": "object"
+      },
+      "RelatedCheckRef": {
+        "additionalProperties": false,
+        "properties": {
+          "check_id": {
+            "format": "uuid",
+            "title": "Check Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "obstacle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obstacle Id"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "shared_occurrence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Shared Occurrence Ids",
+            "type": "array"
+          },
+          "spec_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_id",
+          "kind",
+          "state",
+          "severity",
+          "summary",
+          "shared_occurrence_ids"
+        ],
+        "title": "RelatedCheckRef",
+        "type": "object"
+      },
+      "RenderedComparisonSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_facts": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceFact"
+            },
+            "title": "Evidence Facts",
+            "type": "array"
+          },
+          "headline": {
+            "maxLength": 220,
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "key_highlights": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Key Highlights",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Next Steps",
+            "type": "array"
+          },
+          "overall_assessment": {
+            "title": "Overall Assessment",
+            "type": "string"
+          },
+          "rendered_from_source": {
+            "const": true,
+            "default": true,
+            "title": "Rendered From Source",
+            "type": "boolean"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject_id",
+          "overall_assessment",
+          "headline"
+        ],
+        "title": "RenderedComparisonSummary",
+        "type": "object"
+      },
+      "RenderedGroupHighlight": {
+        "additionalProperties": false,
+        "properties": {
+          "check_count": {
+            "title": "Check Count",
+            "type": "integer"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "title",
+          "check_count",
+          "note"
+        ],
+        "title": "RenderedGroupHighlight",
+        "type": "object"
+      },
+      "RenderedPrioritiesSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_facts": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceFact"
+            },
+            "title": "Evidence Facts",
+            "type": "array"
+          },
+          "focus_band": {
+            "title": "Focus Band",
+            "type": "string"
+          },
+          "headline": {
+            "maxLength": 220,
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "highlighted_groups": {
+            "items": {
+              "$ref": "#/components/schemas/RenderedGroupHighlight"
+            },
+            "title": "Highlighted Groups",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "rendered_from_source": {
+            "const": true,
+            "default": true,
+            "title": "Rendered From Source",
+            "type": "boolean"
+          },
+          "scope_note": {
+            "title": "Scope Note",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "top_priority_checks": {
+            "items": {
+              "$ref": "#/components/schemas/RenderedPriorityPick"
+            },
+            "title": "Top Priority Checks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subject_id",
+          "focus_band",
+          "headline",
+          "scope_note"
+        ],
+        "title": "RenderedPrioritiesSummary",
+        "type": "object"
+      },
+      "RenderedPriorityPick": {
+        "additionalProperties": false,
+        "properties": {
+          "action_title": {
+            "title": "Action Title",
+            "type": "string"
+          },
+          "check_id": {
+            "format": "uuid",
+            "title": "Check Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "primary_action_id": {
+            "title": "Primary Action Id",
+            "type": "string"
+          },
+          "priority_rank": {
+            "title": "Priority Rank",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "summary_line": {
+            "title": "Summary Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_id",
+          "kind",
+          "priority_rank",
+          "state",
+          "severity",
+          "primary_action_id",
+          "action_title",
+          "summary_line"
+        ],
+        "title": "RenderedPriorityPick",
+        "type": "object"
+      },
+      "RenderedRecommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative_action_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Alternative Action Ids",
+            "type": "array"
+          },
+          "evidence_facts": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceFact"
+            },
+            "title": "Evidence Facts",
+            "type": "array"
+          },
+          "expected_trade_offs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expected Trade Offs",
+            "type": "array"
+          },
+          "headline": {
+            "maxLength": 220,
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "primary_action_id": {
+            "title": "Primary Action Id",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "rendered_from_source": {
+            "const": true,
+            "default": true,
+            "title": "Rendered From Source",
+            "type": "boolean"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "verification_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Verification Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subject_id",
+          "primary_action_id",
+          "headline",
+          "rationale"
+        ],
+        "title": "RenderedRecommendation",
         "type": "object"
       },
       "ReviewEvent": {
@@ -5451,6 +6824,213 @@
         "title": "RevisionHeader",
         "type": "object"
       },
+      "RevisionIntelligence": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_assessments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Assessments",
+            "type": "array"
+          },
+          "baseline_bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Bundle Id"
+          },
+          "baseline_lineage": {
+            "enum": [
+              "same_revision",
+              "direct_parent",
+              "earlier_revision"
+            ],
+            "title": "Baseline Lineage",
+            "type": "string"
+          },
+          "baseline_number": {
+            "title": "Baseline Number",
+            "type": "integer"
+          },
+          "baseline_revision_id": {
+            "format": "uuid",
+            "title": "Baseline Revision Id",
+            "type": "string"
+          },
+          "baseline_run_id": {
+            "format": "uuid",
+            "title": "Baseline Run Id",
+            "type": "string"
+          },
+          "classification_changed": {
+            "title": "Classification Changed",
+            "type": "boolean"
+          },
+          "engine_changed": {
+            "title": "Engine Changed",
+            "type": "boolean"
+          },
+          "geometry_changed": {
+            "title": "Geometry Changed",
+            "type": "boolean"
+          },
+          "inference_eligible": {
+            "title": "Inference Eligible",
+            "type": "boolean"
+          },
+          "mapping_version": {
+            "title": "Mapping Version",
+            "type": "integer"
+          },
+          "model_id": {
+            "format": "uuid",
+            "title": "Model Id",
+            "type": "string"
+          },
+          "new_risks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "New Risks",
+            "type": "array"
+          },
+          "path_deltas": {
+            "items": {
+              "$ref": "#/components/schemas/PathVerificationDelta"
+            },
+            "title": "Path Deltas",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "remaining_checklist": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Remaining Checklist",
+            "type": "array"
+          },
+          "scope_changed": {
+            "title": "Scope Changed",
+            "type": "boolean"
+          },
+          "scope_mode": {
+            "enum": [
+              "bundle",
+              "static_only"
+            ],
+            "title": "Scope Mode",
+            "type": "string"
+          },
+          "skip_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Code"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "stale_target": {
+            "title": "Stale Target",
+            "type": "boolean"
+          },
+          "static_deltas": {
+            "items": {
+              "$ref": "#/components/schemas/StaticVerificationDelta"
+            },
+            "title": "Static Deltas",
+            "type": "array"
+          },
+          "summary_counts": {
+            "$ref": "#/components/schemas/ComparisonSummaryCounts"
+          },
+          "target_bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Bundle Id"
+          },
+          "target_number": {
+            "title": "Target Number",
+            "type": "integer"
+          },
+          "target_revision_id": {
+            "format": "uuid",
+            "title": "Target Revision Id",
+            "type": "string"
+          },
+          "target_run_id": {
+            "format": "uuid",
+            "title": "Target Run Id",
+            "type": "string"
+          },
+          "unverified_items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unverified Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project_id",
+          "model_id",
+          "baseline_revision_id",
+          "target_revision_id",
+          "baseline_run_id",
+          "target_run_id",
+          "baseline_number",
+          "target_number",
+          "baseline_lineage",
+          "scope_mode",
+          "geometry_changed",
+          "classification_changed",
+          "engine_changed",
+          "scope_changed",
+          "stale_target",
+          "mapping_version",
+          "summary_counts",
+          "allowed_assessments",
+          "static_deltas",
+          "path_deltas",
+          "new_risks",
+          "remaining_checklist",
+          "unverified_items",
+          "inference_eligible"
+        ],
+        "title": "RevisionIntelligence",
+        "type": "object"
+      },
       "Rule": {
         "additionalProperties": false,
         "properties": {
@@ -5565,6 +7145,125 @@
           "review_state"
         ],
         "title": "Run",
+        "type": "object"
+      },
+      "ScopeCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_omitted_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ai Omitted Ids",
+            "type": "array"
+          },
+          "ai_sent_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ai Sent Ids",
+            "type": "array"
+          },
+          "ai_subset_limit": {
+            "default": 12,
+            "title": "Ai Subset Limit",
+            "type": "integer"
+          },
+          "blocking_count": {
+            "title": "Blocking Count",
+            "type": "integer"
+          },
+          "failed_count": {
+            "title": "Failed Count",
+            "type": "integer"
+          },
+          "failed_to_compute_count": {
+            "title": "Failed To Compute Count",
+            "type": "integer"
+          },
+          "incomplete_count": {
+            "title": "Incomplete Count",
+            "type": "integer"
+          },
+          "obstacle_rows_count": {
+            "title": "Obstacle Rows Count",
+            "type": "integer"
+          },
+          "optional_count": {
+            "title": "Optional Count",
+            "type": "integer"
+          },
+          "passed_count": {
+            "title": "Passed Count",
+            "type": "integer"
+          },
+          "path_checks_count": {
+            "title": "Path Checks Count",
+            "type": "integer"
+          },
+          "required_count": {
+            "title": "Required Count",
+            "type": "integer"
+          },
+          "review_count": {
+            "title": "Review Count",
+            "type": "integer"
+          },
+          "scope_disclosure": {
+            "title": "Scope Disclosure",
+            "type": "string"
+          },
+          "scope_mode": {
+            "enum": [
+              "bundle",
+              "static_only"
+            ],
+            "title": "Scope Mode",
+            "type": "string"
+          },
+          "static_checks_count": {
+            "title": "Static Checks Count",
+            "type": "integer"
+          },
+          "total_checks": {
+            "title": "Total Checks",
+            "type": "integer"
+          },
+          "unrequested_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unrequested Kinds",
+            "type": "array"
+          },
+          "unsupported_count": {
+            "title": "Unsupported Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope_mode",
+          "total_checks",
+          "static_checks_count",
+          "path_checks_count",
+          "obstacle_rows_count",
+          "required_count",
+          "optional_count",
+          "passed_count",
+          "failed_count",
+          "review_count",
+          "incomplete_count",
+          "unsupported_count",
+          "failed_to_compute_count",
+          "blocking_count",
+          "unrequested_kinds",
+          "ai_sent_ids",
+          "ai_omitted_ids",
+          "scope_disclosure"
+        ],
+        "title": "ScopeCoverage",
         "type": "object"
       },
       "Selection": {
@@ -5695,6 +7394,300 @@
           "normalized"
         ],
         "title": "Spec",
+        "type": "object"
+      },
+      "StaticVerificationDelta": {
+        "additionalProperties": false,
+        "properties": {
+          "correspondence_status": {
+            "title": "Correspondence Status",
+            "type": "string"
+          },
+          "correspondence_verified": {
+            "title": "Correspondence Verified",
+            "type": "boolean"
+          },
+          "criteria_changed": {
+            "default": false,
+            "title": "Criteria Changed",
+            "type": "boolean"
+          },
+          "current_deficit_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Deficit Mm"
+          },
+          "current_finding_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Finding Id"
+          },
+          "current_gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Gap Mm"
+          },
+          "current_minimum_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Minimum Mm"
+          },
+          "current_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Outcome"
+          },
+          "current_overlap_mm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Overlap Mm3"
+          },
+          "current_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Status"
+          },
+          "deficit_delta_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deficit Delta Mm"
+          },
+          "delta_id": {
+            "title": "Delta Id",
+            "type": "string"
+          },
+          "gap_delta_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Delta Mm"
+          },
+          "legacy_change": {
+            "title": "Legacy Change",
+            "type": "string"
+          },
+          "mapping_event_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Mapping Event Ids",
+            "type": "array"
+          },
+          "minimum_delta_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Delta Mm"
+          },
+          "occurrence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Occurrence Ids",
+            "type": "array"
+          },
+          "occurrence_labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Occurrence Labels",
+            "type": "array"
+          },
+          "overlap_delta_mm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlap Delta Mm3"
+          },
+          "physical_vs_policy_note": {
+            "title": "Physical Vs Policy Note",
+            "type": "string"
+          },
+          "previous_deficit_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Deficit Mm"
+          },
+          "previous_finding_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Finding Id"
+          },
+          "previous_gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Gap Mm"
+          },
+          "previous_minimum_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Minimum Mm"
+          },
+          "previous_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Outcome"
+          },
+          "previous_overlap_mm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Overlap Mm3"
+          },
+          "previous_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "verification_status": {
+            "enum": [
+              "verified_resolution",
+              "resolved_provisional",
+              "context_changed_pass",
+              "criteria_changed_pass",
+              "criteria_changed",
+              "improved_but_open",
+              "persistent_issue",
+              "worsened_issue",
+              "new_issue",
+              "new_clear_check",
+              "still_clear",
+              "review_required",
+              "incomplete",
+              "unverified_correspondence",
+              "dropped_or_unmatched_before"
+            ],
+            "title": "Verification Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delta_id",
+          "occurrence_ids",
+          "occurrence_labels",
+          "correspondence_status",
+          "correspondence_verified",
+          "verification_status",
+          "legacy_change",
+          "physical_vs_policy_note",
+          "reasons"
+        ],
+        "title": "StaticVerificationDelta",
         "type": "object"
       },
       "Status": {
@@ -6044,6 +8037,270 @@
           "change"
         ],
         "title": "Unmatched",
+        "type": "object"
+      },
+      "WorklistGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "check_count": {
+            "title": "Check Count",
+            "type": "integer"
+          },
+          "check_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Check Ids",
+            "type": "array"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "has_blockers": {
+            "title": "Has Blockers",
+            "type": "boolean"
+          },
+          "highest_band": {
+            "title": "Highest Band",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "occurrence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Occurrence Ids",
+            "type": "array"
+          },
+          "occurrence_labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Occurrence Labels",
+            "type": "array"
+          },
+          "path_count": {
+            "title": "Path Count",
+            "type": "integer"
+          },
+          "static_count": {
+            "title": "Static Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "title",
+          "occurrence_ids",
+          "occurrence_labels",
+          "check_ids",
+          "has_blockers",
+          "highest_band",
+          "check_count",
+          "static_count",
+          "path_count",
+          "note"
+        ],
+        "title": "WorklistGroup",
+        "type": "object"
+      },
+      "WorklistPriorityItem": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Labels",
+            "type": "array"
+          },
+          "affected_occurrences": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Affected Occurrences",
+            "type": "array"
+          },
+          "allowed_action_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Action Ids",
+            "type": "array"
+          },
+          "blocking": {
+            "title": "Blocking",
+            "type": "boolean"
+          },
+          "check_id": {
+            "format": "uuid",
+            "title": "Check Id",
+            "type": "string"
+          },
+          "condition_summary": {
+            "title": "Condition Summary",
+            "type": "string"
+          },
+          "inference_eligible": {
+            "default": true,
+            "title": "Inference Eligible",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "metric_family": {
+            "enum": [
+              "overlap_mm3",
+              "deficit_mm",
+              "review",
+              "missing_evidence",
+              "clear"
+            ],
+            "title": "Metric Family",
+            "type": "string"
+          },
+          "metric_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Value"
+          },
+          "obstacle_count": {
+            "default": 0,
+            "title": "Obstacle Count",
+            "type": "integer"
+          },
+          "obstacle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obstacle Id"
+          },
+          "ordering_basis": {
+            "title": "Ordering Basis",
+            "type": "string"
+          },
+          "primary_action": {
+            "$ref": "#/components/schemas/ActionOption"
+          },
+          "priority_band": {
+            "enum": [
+              "P1_blocker_or_missing_evidence",
+              "P2_review_required",
+              "P3_optional_issue",
+              "P4_clear_retain"
+            ],
+            "title": "Priority Band",
+            "type": "string"
+          },
+          "priority_rank": {
+            "title": "Priority Rank",
+            "type": "integer"
+          },
+          "priority_reason": {
+            "title": "Priority Reason",
+            "type": "string"
+          },
+          "related_check_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Related Check Ids",
+            "type": "array"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "spec_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "priority_rank",
+          "priority_band",
+          "check_id",
+          "kind",
+          "state",
+          "severity",
+          "required",
+          "blocking",
+          "metric_family",
+          "priority_reason",
+          "ordering_basis",
+          "condition_summary",
+          "affected_occurrences",
+          "affected_labels",
+          "related_check_ids",
+          "primary_action",
+          "allowed_action_ids"
+        ],
+        "title": "WorklistPriorityItem",
         "type": "object"
       }
     },
@@ -11366,6 +13623,356 @@
         "summary": "Explain Path Result"
       }
     },
+    "/api/projects/{project}/revisions/{key}/path-results/{result}/recommend": {
+      "post": {
+        "operationId": "recommend_path_result_api_projects__project__revisions__key__path_results__result__recommend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Result",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusedRecommendationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Recommend Path Result"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/path-results/{result}/recommendations": {
+      "get": {
+        "operationId": "get_path_recommendations_api_projects__project__revisions__key__path_results__result__recommendations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Result",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bundle_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bundle Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "obstacle_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obstacle Id"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusedGuidance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Path Recommendations"
+      }
+    },
     "/api/projects/{project}/revisions/{key}/paths": {
       "get": {
         "operationId": "specifications_api_projects__project__revisions__key__paths_get",
@@ -12151,6 +14758,1095 @@
           }
         ],
         "summary": "Explain Finding"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/runs/{run}/findings/{finding}/recommend": {
+      "post": {
+        "operationId": "recommend_finding_api_projects__project__revisions__key__runs__run__findings__finding__recommend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusedRecommendationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Recommend Finding"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/runs/{run}/findings/{finding}/recommendations": {
+      "get": {
+        "operationId": "get_finding_recommendations_api_projects__project__revisions__key__runs__run__findings__finding__recommendations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bundle_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bundle Id"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusedGuidance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Finding Recommendations"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/runs/{run}/intelligence/{base_key}": {
+      "get": {
+        "operationId": "get_revision_intelligence_api_projects__project__revisions__key__runs__run__intelligence__base_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "base_key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Base Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base_run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base Run Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bundle_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bundle Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base_bundle_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base Bundle Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mapping_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mapping Version"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionIntelligence"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Revision Intelligence"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/runs/{run}/intelligence/{base_key}/summarize": {
+      "post": {
+        "operationId": "summarize_revision_intelligence_api_projects__project__revisions__key__runs__run__intelligence__base_key__summarize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "base_key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Base Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntelligenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Summarize Revision Intelligence"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/runs/{run}/priorities": {
+      "get": {
+        "operationId": "get_priorities_api_projects__project__revisions__key__runs__run__priorities_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bundle_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bundle Id"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationWorklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Priorities"
+      }
+    },
+    "/api/projects/{project}/revisions/{key}/runs/{run}/priorities/summarize": {
+      "post": {
+        "operationId": "summarize_priorities_api_projects__project__revisions__key__runs__run__priorities_summarize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Send login on sign-in. Use the session CSRF value for subsequent writes.",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrioritiesSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Summarize Priorities"
       }
     },
     "/api/projects/{project}/revisions/{key}/validation": {

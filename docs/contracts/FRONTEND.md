@@ -1,6 +1,6 @@
 # MechDex protected API integration guide
 
-Start with [the generated schema](openapi.json), [setup](../SETUP.md), [engineering scope](../B03.md), [B04](../B04.md), and [the AI advisory guide](../AI_FOUNDATION.md). This guide covers all 56 protected operations on 43 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
+Start with [the generated schema](openapi.json), [setup](../SETUP.md), [engineering scope](../B03.md), [B04](../B04.md), and [the AI advisory guide](../AI_FOUNDATION.md). This guide covers all 64 protected operations on 51 paths. The schema defines wire types, UUIDs, enums, optional fields, defaults and response shapes. The examples below use disposable synthetic projects. Obtain fresh IDs in the current session.
 
 ## Start and isolate environments
 
@@ -115,9 +115,17 @@ Distances and world points are mm, volume mm³, motion parameters are travel in 
 | GET R/path-results/{result}/evidence | Motion JSON export |
 | GET B/report?decision_version={integer} | Download escaped, self-contained text/html with attachment filename. 0 pins pending, 1 through N pin decision prefixes. Label historical snapshots explicitly |
 | GET B/advice | Disabled version 1 evidence boundary. No advice UI or provider |
-| GET /api/ai/status | Session-authenticated G01/G02 AI runtime readiness, model, and `prompt_version` (`advisory_only: true`, no secrets/endpoints exposed) |
+| GET /api/ai/status | Session-authenticated G01–G03 AI runtime readiness, model, `prompt_version` (`mechdex-explain-v2`), and `recommendation_prompt_version` (`mechdex-recommend-v3`), with `advisory_only: true` and no secrets or endpoints exposed |
 | POST R/runs/{run}/findings/{finding}/explain | Opt-in G01/G02 static pair explanation with `{ "bundle_id": UUID \| null }`, CSRF/Origin checks, pre/post membership reauth, `mechdex-explain-v2` verification, and deterministic fallback |
 | POST R/path-results/{result}/explain | Opt-in G02 saved path/obstacle explanation with `{ "bundle_id": UUID \| null, "obstacle_id": UUID \| null }`, skipping inference (`insufficient_evidence`) when retryable or unsupported |
+| GET R/runs/{run}/findings/{finding}/recommendations | G03 deterministic focused corrective guidance (`FocusedGuidance`) for a static pair (`bundle_id` query optional) |
+| POST R/runs/{run}/findings/{finding}/recommend | Opt-in G03 static pair corrective synthesis (`FocusedRecommendationResponse`, `{ "bundle_id": UUID \| null }`) verified by `verify_g03_output` (`mechdex-recommend-v3`) |
+| GET R/path-results/{result}/recommendations | G03 deterministic focused corrective guidance (`FocusedGuidance`) for a saved path or selected obstacle (`bundle_id`, `obstacle_id` query optional) |
+| POST R/path-results/{result}/recommend | Opt-in G03 saved path/obstacle corrective synthesis (`FocusedRecommendationResponse`, `PathExplainRequest`), skipping inference (`insufficient_evidence`) when retryable or unsupported |
+| GET R/runs/{run}/priorities | G03 deterministic evaluation worklist (`EvaluationWorklist`, `bundle_id` query optional) separating linear deficit (`deficit_mm`) from clash volume (`overlap_mm3`) |
+| POST R/runs/{run}/priorities/summarize | Opt-in G03 prioritized blocker synthesis (`PrioritiesSummaryResponse`, `ExplainRequest`) grounded in deterministic worklist groups and facts |
+| GET R/runs/{run}/intelligence/{base_key} | G03 deterministic revision comparison intelligence (`RevisionIntelligence`, optional `base_run_id`, `bundle_id`, `base_bundle_id`, `mapping_version`) keeping unverified correspondence, provisional context changes, and unchanged-geometry rule relaxations explicit |
+| POST R/runs/{run}/intelligence/{base_key}/summarize | Opt-in G03 comparison synthesis (`ComparisonSummaryResponse`, `IntelligenceRequest`) rejecting swapped delta directions or false physical resolution claims |
 
 Download with authenticated fetch. Check status and Content-Type before creating a Blob URL. Use an attachment download, revoke object URLs and never inject HTML into the application. The report describes one bundle. Use comparison routes separately. Decisions cannot release a design. Show prior decisions as historical when head is false, stale is true or the selected bundle has been superseded.
 

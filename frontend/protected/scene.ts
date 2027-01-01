@@ -103,6 +103,8 @@ export function mount(
   // Mount and the first display update share a synchronous layout pass.
   // Keep camera fitting intact but submit only the complete first scene.
   let composing = true;
+  let structuralKey = "";
+  let movingRefs: T.Object3D[] = [];
   let width = 0,
     height = 0,
     pixelRatio = 0;
@@ -285,6 +287,8 @@ export function mount(
   function dispose() {
     if (disposed) return;
     disposed = true;
+    structuralKey = "";
+    movingRefs = [];
     cancel();
     canvas.removeEventListener("keydown", shortcuts);
     observer.disconnect();
@@ -346,17 +350,43 @@ export function mount(
     dispose();
     throw e;
   }
-  function update({
-    ids,
-    hidden,
-    points,
-    overlay: o,
-    target,
-    install,
-    travel,
-    length,
-  }: Display) {
+  function update(d: Display) {
+    const {
+      ids,
+      hidden,
+      points,
+      overlay: o,
+      target,
+      install,
+      travel,
+      length,
+    } = d;
     cancel();
+    const shift = o
+      ? vector(offset(o, travel, length, install))
+      : new T.Vector3();
+    const nextKey = JSON.stringify([
+      ids,
+      hidden,
+      points ?? null,
+      o ?? null,
+      target ?? "",
+      install,
+      length,
+    ]);
+    if (!first && nextKey === structuralKey) {
+      for (const obj of movingRefs) obj.position.copy(shift);
+      canvas.dataset.visible = JSON.stringify(
+        [...meshes.values()]
+          .filter((x) => x.visible)
+          .map((x) => [x.name, x.position.toArray(), x.material.color.getHex()])
+      );
+      composing = false;
+      draw();
+      return;
+    }
+    structuralKey = nextKey;
+    movingRefs = [];
     release(helpers);
     function outline(g: T.BufferGeometry, color: number, at = new T.Vector3()) {
       const line = new T.LineSegments(
@@ -366,14 +396,16 @@ export function mount(
       line.position.copy(at);
       line.renderOrder = 3;
       helpers.add(line);
+      return line;
     }
-    const shift = o
-      ? vector(offset(o, travel, length, install))
-      : new T.Vector3();
     for (const [id, m] of meshes) {
+      const movesWithOccurrence = o?.scope === "occurrence" && target === id;
       m.visible = !hidden.includes(id);
       m.position.set(0, 0, 0);
-      if (o?.scope === "occurrence" && target === id) m.position.copy(shift);
+      if (movesWithOccurrence) {
+        m.position.copy(shift);
+        movingRefs.push(m);
+      }
       const i = ids.indexOf(id),
         muted = i < 0 && !!ids.length;
       m.material.color.setHex(
@@ -382,8 +414,14 @@ export function mount(
       m.material.transparent = muted;
       m.material.opacity = muted ? 0.26 : 1;
       m.material.depthWrite = !muted;
-      if (m.visible && i >= 0)
-        outline(m.geometry, i === 0 ? 0x064368 : 0x862609, m.position);
+      if (m.visible && i >= 0) {
+        const line = outline(
+          m.geometry,
+          i === 0 ? 0x064368 : 0x862609,
+          m.position
+        );
+        if (movesWithOccurrence) movingRefs.push(line);
+      }
     }
     if (o && !hidden.includes(target || "")) {
       const g = solid(o.start);
@@ -436,7 +474,8 @@ export function mount(
         );
         envelope.position.copy(shift);
         helpers.add(envelope);
-        outline(g, 0x005a58, shift);
+        const line = outline(g, 0x005a58, shift);
+        movingRefs.push(envelope, line);
       } else g.dispose();
     } else delete canvas.dataset.start;
     const markers: T.Vector3[] = [];

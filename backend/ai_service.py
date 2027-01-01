@@ -11,7 +11,10 @@ from fastapi import APIRouter, HTTPException, Request
 
 import ai_config
 import ai_provider
+import bundles
 import paths
+import recommendations
+import store
 from access import audit, membership, transaction
 from contracts import Wire
 
@@ -48,6 +51,7 @@ class AIStatus(Wire):
     provider: str | None = None
     model: str | None = None
     prompt_version: str = ai_provider.PROMPT_VERSION
+    recommendation_prompt_version: str = ai_provider.PROMPT_VERSION_G03
     advisory_only: Literal[True] = True
     reason_code: str | None = None
 
@@ -59,6 +63,13 @@ class ExplainRequest(Wire):
 class PathExplainRequest(Wire):
     bundle_id: UUID | None = None
     obstacle_id: UUID | None = None
+
+
+class IntelligenceRequest(Wire):
+    base_run_id: UUID | None = None
+    bundle_id: UUID | None = None
+    base_bundle_id: UUID | None = None
+    mapping_version: int | None = None
 
 
 class DeterministicFacts(Wire):
@@ -178,6 +189,47 @@ class PathExplanation(Wire):
     provenance: Provenance
 
 
+G03Status = Literal[
+    "available",
+    "disabled",
+    "unavailable",
+    "invalid_output",
+    "timeout",
+    "error",
+    "insufficient_evidence",
+]
+
+
+class FocusedRecommendationResponse(Wire):
+    version: Literal["3"] = "3"
+    advisory_only: Literal[True] = True
+    status: G03Status
+    reason_code: str | None = None
+    guidance: recommendations.FocusedGuidance
+    recommendation: ai_provider.RenderedRecommendation | None = None
+    provenance: Provenance
+
+
+class PrioritiesSummaryResponse(Wire):
+    version: Literal["3"] = "3"
+    advisory_only: Literal[True] = True
+    status: G03Status
+    reason_code: str | None = None
+    worklist: recommendations.EvaluationWorklist
+    summary: ai_provider.RenderedPrioritiesSummary | None = None
+    provenance: Provenance
+
+
+class ComparisonSummaryResponse(Wire):
+    version: Literal["3"] = "3"
+    advisory_only: Literal[True] = True
+    status: G03Status
+    reason_code: str | None = None
+    intelligence: recommendations.RevisionIntelligence
+    summary: ai_provider.RenderedComparisonSummary | None = None
+    provenance: Provenance
+
+
 def _extract_facts(row: dict) -> tuple[DeterministicFacts, ai_provider.EvidenceContext]:
     ev = row["evaluation"] or {}
     rule = ev.get("rule") or {}
@@ -267,7 +319,7 @@ def _load_authorized_finding(
     db, project: UUID, key: UUID, run: UUID, finding: UUID, bundle_id: UUID | None
 ):
     row = db.execute(
-        """SELECT f.id, f.status, f.severity, f.gap_mm, f.deficit_mm, f.overlap_mm3, f.evaluation,
+        """SELECT f.id, f.left_id, f.right_id, f.status, f.severity, f.gap_mm, f.deficit_mm, f.overlap_mm3, f.evaluation,
                   r.model_id, v.configuration
            FROM findings f
            JOIN validation_runs v ON v.id = f.run_id AND v.revision_id = f.revision_id
@@ -524,8 +576,8 @@ def _load_authorized_path_result(
     if bundle_id is not None:
         bundle = db.execute(
             """SELECT id, seq, snapshot FROM validation_bundles
-               WHERE id = %s AND project_id = %s AND model_id = %s AND revision_id = %s AND run_id = %s""",
-            (bundle_id, project, pr["model_id"], key, pr["run_id"]),
+               WHERE id = %s AND project_id = %s AND model_id = %s AND revision_id = %s""",
+            (bundle_id, project, pr["model_id"], key),
         ).fetchone()
         if not bundle:
             raise HTTPException(404, "Record not found")
@@ -591,10 +643,16 @@ def _execute_bounded_inference(
     audit_prefix: str,
     audit_subject: UUID,
     slot_key: tuple[str, ...],
-    context: ai_provider.AnyEvidenceContext,
+    context: Any,
     reauthorize_fn: Callable[[Any, UUID], bool],
     skip_code: str | None = None,
-) -> tuple[str, str | None, bool, ai_provider.AdvisoryContent | None, Provenance]:
+    mode: Literal["explain", "recommend"] = "explain",
+) -> tuple[str, str | None, bool, Any, Provenance]:
+    prompt_ver = (
+        ai_provider.PROMPT_VERSION_G03
+        if mode == "recommend"
+        else ai_provider.PROMPT_VERSION
+    )
     if skip_code is not None:
         with transaction(request) as (db, actor):
             membership(db, actor, project)
@@ -605,7 +663,7 @@ def _execute_bounded_inference(
             skip_code,
             stale_after,
             None,
-            Provenance(verified=False),
+            Provenance(prompt_version=prompt_ver, verified=False),
         )
 
     cfg, err = ai_config.load_config()
@@ -619,7 +677,12 @@ def _execute_bounded_inference(
             err,
             stale_after,
             None,
-            Provenance(provider=cfg.provider, model=cfg.model, verified=False),
+            Provenance(
+                provider=cfg.provider,
+                model=cfg.model,
+                prompt_version=prompt_ver,
+                verified=False,
+            ),
         )
 
     if not cfg.enabled:
@@ -632,7 +695,7 @@ def _execute_bounded_inference(
             "feature_disabled",
             stale_after,
             None,
-            Provenance(verified=False),
+            Provenance(prompt_version=prompt_ver, verified=False),
         )
 
     provider = ai_provider.build_provider(cfg)
@@ -646,7 +709,12 @@ def _execute_bounded_inference(
             "unsupported_provider",
             stale_after,
             None,
-            Provenance(provider=cfg.provider, model=cfg.model, verified=False),
+            Provenance(
+                provider=cfg.provider,
+                model=cfg.model,
+                prompt_version=prompt_ver,
+                verified=False,
+            ),
         )
 
     slot_err = _acquire_slot(cfg.max_concurrent, slot_key)
@@ -658,11 +726,20 @@ def _execute_bounded_inference(
             "ai_busy",
             False,
             None,
-            Provenance(provider=cfg.provider, model=cfg.model, verified=False),
+            Provenance(
+                provider=cfg.provider,
+                model=cfg.model,
+                prompt_version=prompt_ver,
+                verified=False,
+            ),
         )
 
     try:
-        result = provider.explain(context)
+        result = (
+            provider.recommend(context)
+            if mode == "recommend"
+            else provider.explain(context)
+        )
     finally:
         _release_slot(slot_key)
 
@@ -674,7 +751,11 @@ def _execute_bounded_inference(
     reason_code = result.reason_code
 
     if result.status == "ok":
-        explanation, verify_err = ai_provider.verify_output(result.raw_text, context)
+        explanation, verify_err = (
+            ai_provider.verify_g03_output(result.raw_text, context)
+            if mode == "recommend"
+            else ai_provider.verify_output(result.raw_text, context)
+        )
         if explanation is not None:
             out_status = "available"
             verified = True
@@ -698,7 +779,7 @@ def _execute_bounded_inference(
         Provenance(
             provider=cfg.provider,
             model=cfg.model,
-            prompt_version=ai_provider.PROMPT_VERSION,
+            prompt_version=prompt_ver,
             latency_ms=result.latency_ms,
             prompt_tokens=result.prompt_tokens,
             output_tokens=result.output_tokens,
@@ -864,5 +945,423 @@ def explain_path_result(
         stale=stale_after if reason_code != "ai_busy" else stale,
         deterministic=facts,
         explanation=explanation,
+        provenance=prov,
+    )
+
+
+def _load_static_guidance_and_ctx(
+    db,
+    project: UUID,
+    key: UUID,
+    run: UUID,
+    finding: UUID,
+    bundle_id: UUID | None,
+) -> tuple[
+    recommendations.FocusedGuidance, ai_provider.EvidenceContext, str | None, bool
+]:
+    row, stale = _load_authorized_finding(db, project, key, run, finding, bundle_id)
+    bundle_snap = (
+        bundles.fetch(db, project, bundle_id)["snapshot"] if bundle_id else None
+    )
+    evidence = bundle_snap["static"] if bundle_snap else store.load(db, key, False, run)
+    motions = bundle_snap["motions"] if bundle_snap else []
+    guidance = recommendations.build_focused_static_guidance(
+        project_id=project,
+        model_id=row["model_id"],
+        revision_id=key,
+        run_id=run,
+        bundle_id=bundle_id,
+        stale=stale,
+        evidence=evidence,
+        finding_row=row,
+        motions=motions,
+    )
+    _, source_ctx = _extract_facts(row)
+    return guidance, source_ctx, guidance.skip_code, stale
+
+
+def _load_path_guidance_and_ctx(
+    db,
+    project: UUID,
+    key: UUID,
+    result: UUID,
+    bundle_id: UUID | None,
+    obstacle_id: UUID | None,
+) -> tuple[
+    recommendations.FocusedGuidance, ai_provider.PathEvidenceContext, str | None, bool
+]:
+    pr, obs_rows, stale = _load_authorized_path_result(
+        db, project, key, result, bundle_id, obstacle_id
+    )
+    bundle_snap = (
+        bundles.fetch(db, project, bundle_id)["snapshot"] if bundle_id else None
+    )
+    static_ev = (
+        bundle_snap["static"]
+        if bundle_snap
+        else store.load(db, key, False, pr["run_id"])
+    )
+    sibling_motions = bundle_snap["motions"] if bundle_snap else []
+    selected_obs = next(
+        (
+            o["measurement"]
+            for o in obs_rows
+            if obstacle_id is not None and o["obstacle_id"] == obstacle_id
+        ),
+        None,
+    )
+    guidance = recommendations.build_focused_path_guidance(
+        project_id=project,
+        model_id=pr["model_id"],
+        revision_id=key,
+        bundle_id=bundle_id,
+        stale=stale,
+        pr=pr,
+        obs_rows=obs_rows,
+        selected_obs=selected_obs,
+        static_evidence=static_ev,
+        sibling_motions=sibling_motions,
+    )
+    _, source_ctx, path_skip = _extract_path_facts(pr, obs_rows, obstacle_id)
+    effective_skip = guidance.skip_code or path_skip
+    return guidance, source_ctx, effective_skip, stale
+
+
+@router.get(
+    "/projects/{project}/revisions/{key}/runs/{run}/findings/{finding}/recommendations",
+    response_model=recommendations.FocusedGuidance,
+)
+def get_finding_recommendations(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    run: UUID,
+    finding: UUID,
+    bundle_id: UUID | None = None,
+) -> recommendations.FocusedGuidance:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        guidance, _, _, _ = _load_static_guidance_and_ctx(
+            db, project, key, run, finding, bundle_id
+        )
+        return guidance
+
+
+@router.post(
+    "/projects/{project}/revisions/{key}/runs/{run}/findings/{finding}/recommend",
+    response_model=FocusedRecommendationResponse,
+)
+def recommend_finding(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    run: UUID,
+    finding: UUID,
+    body: ExplainRequest,
+) -> FocusedRecommendationResponse:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        guidance, source_ctx, skip_code, stale = _load_static_guidance_and_ctx(
+            db, project, key, run, finding, body.bundle_id
+        )
+        ai_ctx = recommendations.build_recommend_context(guidance, source_ctx)
+        actor_id = actor
+
+    def _reauth(db, _actor) -> bool:
+        _, stale_now = _load_authorized_finding(
+            db, project, key, run, finding, body.bundle_id
+        )
+        return stale_now
+
+    status_out, reason_code, stale_after, rec, prov = _execute_bounded_inference(
+        request,
+        project=project,
+        actor_id=actor_id,
+        audit_prefix="ai.recommend",
+        audit_subject=finding,
+        slot_key=(str(actor_id), str(project), str(key), str(run), "rec", str(finding)),
+        context=ai_ctx,
+        reauthorize_fn=_reauth,
+        skip_code=skip_code,
+        mode="recommend",
+    )
+    if reason_code != "ai_busy":
+        guidance.stale = stale_after
+    else:
+        guidance.stale = stale
+    return FocusedRecommendationResponse(
+        status=status_out,  # type: ignore[arg-type]
+        reason_code=reason_code,
+        guidance=guidance,
+        recommendation=rec,
+        provenance=prov,
+    )
+
+
+@router.get(
+    "/projects/{project}/revisions/{key}/path-results/{result}/recommendations",
+    response_model=recommendations.FocusedGuidance,
+)
+def get_path_recommendations(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    result: UUID,
+    bundle_id: UUID | None = None,
+    obstacle_id: UUID | None = None,
+) -> recommendations.FocusedGuidance:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        guidance, _, _, _ = _load_path_guidance_and_ctx(
+            db, project, key, result, bundle_id, obstacle_id
+        )
+        return guidance
+
+
+@router.post(
+    "/projects/{project}/revisions/{key}/path-results/{result}/recommend",
+    response_model=FocusedRecommendationResponse,
+)
+def recommend_path_result(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    result: UUID,
+    body: PathExplainRequest,
+) -> FocusedRecommendationResponse:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        guidance, source_ctx, skip_code, stale = _load_path_guidance_and_ctx(
+            db, project, key, result, body.bundle_id, body.obstacle_id
+        )
+        ai_ctx = recommendations.build_recommend_context(guidance, source_ctx)
+        actor_id = actor
+
+    def _reauth(db, _actor) -> bool:
+        _, _, stale_now = _load_authorized_path_result(
+            db, project, key, result, body.bundle_id, body.obstacle_id
+        )
+        return stale_now
+
+    status_out, reason_code, stale_after, rec, prov = _execute_bounded_inference(
+        request,
+        project=project,
+        actor_id=actor_id,
+        audit_prefix="ai.recommend_path",
+        audit_subject=body.obstacle_id or result,
+        slot_key=(
+            str(actor_id),
+            str(project),
+            str(key),
+            "rec_path",
+            str(result),
+            str(body.obstacle_id or "whole"),
+        ),
+        context=ai_ctx,
+        reauthorize_fn=_reauth,
+        skip_code=skip_code,
+        mode="recommend",
+    )
+    if reason_code != "ai_busy":
+        guidance.stale = stale_after
+    else:
+        guidance.stale = stale
+    return FocusedRecommendationResponse(
+        status=status_out,  # type: ignore[arg-type]
+        reason_code=reason_code,
+        guidance=guidance,
+        recommendation=rec,
+        provenance=prov,
+    )
+
+
+@router.get(
+    "/projects/{project}/revisions/{key}/runs/{run}/priorities",
+    response_model=recommendations.EvaluationWorklist,
+)
+def get_priorities(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    run: UUID,
+    bundle_id: UUID | None = None,
+) -> recommendations.EvaluationWorklist:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        return recommendations.build_evaluation_worklist(
+            db,
+            project_id=project,
+            revision_id=key,
+            run_id=run,
+            bundle_id=bundle_id,
+        )
+
+
+@router.post(
+    "/projects/{project}/revisions/{key}/runs/{run}/priorities/summarize",
+    response_model=PrioritiesSummaryResponse,
+)
+def summarize_priorities(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    run: UUID,
+    body: ExplainRequest,
+) -> PrioritiesSummaryResponse:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        worklist = recommendations.build_evaluation_worklist(
+            db,
+            project_id=project,
+            revision_id=key,
+            run_id=run,
+            bundle_id=body.bundle_id,
+        )
+        ai_ctx = recommendations.build_priorities_context(worklist)
+        actor_id = actor
+
+    def _reauth(db, _actor) -> bool:
+        refreshed = recommendations.build_evaluation_worklist(
+            db,
+            project_id=project,
+            revision_id=key,
+            run_id=run,
+            bundle_id=body.bundle_id,
+        )
+        return refreshed.stale
+
+    status_out, reason_code, stale_after, summary_obj, prov = (
+        _execute_bounded_inference(
+            request,
+            project=project,
+            actor_id=actor_id,
+            audit_prefix="ai.priorities",
+            audit_subject=body.bundle_id or run,
+            slot_key=(
+                str(actor_id),
+                str(project),
+                str(key),
+                str(run),
+                "priorities",
+                str(body.bundle_id or "static"),
+            ),
+            context=ai_ctx,
+            reauthorize_fn=_reauth,
+            skip_code=worklist.skip_code,
+            mode="recommend",
+        )
+    )
+    if reason_code != "ai_busy":
+        worklist.stale = stale_after
+    return PrioritiesSummaryResponse(
+        status=status_out,  # type: ignore[arg-type]
+        reason_code=reason_code,
+        worklist=worklist,
+        summary=summary_obj,
+        provenance=prov,
+    )
+
+
+@router.get(
+    "/projects/{project}/revisions/{key}/runs/{run}/intelligence/{base_key}",
+    response_model=recommendations.RevisionIntelligence,
+)
+def get_revision_intelligence(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    run: UUID,
+    base_key: UUID,
+    base_run_id: UUID | None = None,
+    bundle_id: UUID | None = None,
+    base_bundle_id: UUID | None = None,
+    mapping_version: int | None = None,
+) -> recommendations.RevisionIntelligence:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        return recommendations.build_revision_intelligence(
+            db,
+            project_id=project,
+            revision_id=key,
+            run_id=run,
+            base_revision_id=base_key,
+            base_run_id=base_run_id,
+            bundle_id=bundle_id,
+            base_bundle_id=base_bundle_id,
+            mapping_version=mapping_version,
+        )
+
+
+@router.post(
+    "/projects/{project}/revisions/{key}/runs/{run}/intelligence/{base_key}/summarize",
+    response_model=ComparisonSummaryResponse,
+)
+def summarize_revision_intelligence(
+    request: Request,
+    project: UUID,
+    key: UUID,
+    run: UUID,
+    base_key: UUID,
+    body: IntelligenceRequest,
+) -> ComparisonSummaryResponse:
+    with transaction(request) as (db, actor):
+        membership(db, actor, project)
+        intel = recommendations.build_revision_intelligence(
+            db,
+            project_id=project,
+            revision_id=key,
+            run_id=run,
+            base_revision_id=base_key,
+            base_run_id=body.base_run_id,
+            bundle_id=body.bundle_id,
+            base_bundle_id=body.base_bundle_id,
+            mapping_version=body.mapping_version,
+        )
+        ai_ctx = recommendations.build_comparison_context(intel)
+        actor_id = actor
+
+    def _reauth(db, _actor) -> bool:
+        refreshed = recommendations.build_revision_intelligence(
+            db,
+            project_id=project,
+            revision_id=key,
+            run_id=run,
+            base_revision_id=base_key,
+            base_run_id=body.base_run_id,
+            bundle_id=body.bundle_id,
+            base_bundle_id=body.base_bundle_id,
+            mapping_version=body.mapping_version,
+        )
+        return refreshed.stale_target
+
+    status_out, reason_code, stale_after, summary_obj, prov = (
+        _execute_bounded_inference(
+            request,
+            project=project,
+            actor_id=actor_id,
+            audit_prefix="ai.compare_summary",
+            audit_subject=body.bundle_id or key,
+            slot_key=(
+                str(actor_id),
+                str(project),
+                str(key),
+                str(run),
+                "intel",
+                str(base_key),
+                str(body.bundle_id or body.base_run_id or "none"),
+            ),
+            context=ai_ctx,
+            reauthorize_fn=_reauth,
+            skip_code=intel.skip_code,
+            mode="recommend",
+        )
+    )
+    if reason_code != "ai_busy":
+        intel.stale_target = stale_after
+    return ComparisonSummaryResponse(
+        status=status_out,  # type: ignore[arg-type]
+        reason_code=reason_code,
+        intelligence=intel,
+        summary=summary_obj,
         provenance=prov,
     )
