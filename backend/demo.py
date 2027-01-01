@@ -4,14 +4,13 @@ import json
 import uuid
 from typing import Annotated
 
-from fastapi import Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
-from fastapi.staticfiles import StaticFiles
-
 import contracts
 import store
 from cad import ROOT, calculate, example, read_upload
 from compare import compare
+from fastapi import Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 STATIC = ROOT / "web"
 
@@ -97,7 +96,11 @@ def install(app, DB):
             return Response(
                 bytes(row["source_step"]),
                 media_type="application/octet-stream",
-                headers={"Content-Disposition": f'attachment; filename="{key}.step"'},
+                headers={
+                    "Content-Disposition": f'attachment; filename="{key}.step"',
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "private, no-store",
+                },
             )
 
     @app.get("/api/revisions/{key}/evidence", response_model=contracts.Evidence)
@@ -106,6 +109,8 @@ def install(app, DB):
             response.headers["Content-Disposition"] = (
                 f'attachment; filename="MechDex-{key}.json"'
             )
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Cache-Control"] = "private, no-store"
             return store.load(db, key, False)
 
     @app.get("/api/revisions/{key}/compare/{base}", response_model=contracts.Comparison)

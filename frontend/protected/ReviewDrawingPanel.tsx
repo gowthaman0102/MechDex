@@ -73,7 +73,9 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
   approvedHead,
 }: Props) {
   const canExport = c.p?.role !== "viewer";
-  const scopeKey = `${c.identity.id}:${r.project_id}:${r.id}:${b?.id ?? ""}`;
+  const scopeKey = `${c.identity.id}:${c.p?.role ?? ""}:${r.project_id}:${
+    r.id
+  }:${b?.id ?? ""}`;
   const activeKey = useRef(scopeKey);
   const [drawings, setDrawings] = useState<DrawingMetadata[]>([]);
   const [checks, setChecks] = useState<DrawingCheckReport[]>([]);
@@ -92,6 +94,7 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
   const fileRef = useRef<HTMLInputElement>(null);
   const aiStatus = useAiStatus(c);
   const explainCtrl = useRef<AbortController | null>(null);
+  const actionCtrl = useRef<AbortController | null>(null);
 
   const loadAll = async (signal: AbortSignal) => {
     try {
@@ -123,6 +126,11 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (activeKey.current !== scopeKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        setDrawings([]);
+        setChecks([]);
+        setActiveCheck(null);
+      }
       setErrMsg(passiveLoadError(err, "Could not load drawing history."));
     }
   };
@@ -130,10 +138,12 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
   useEffect(() => {
     activeKey.current = scopeKey;
     explainCtrl.current?.abort();
+    actionCtrl.current?.abort();
     setExplainState({ kind: "idle" });
     setDrawings([]);
     setChecks([]);
     setActiveCheck(null);
+    setBusy(false);
     setStatusMsg("");
     setErrMsg("");
     const ctrl = new AbortController();
@@ -141,27 +151,43 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
     return () => {
       ctrl.abort();
       explainCtrl.current?.abort();
+      actionCtrl.current?.abort();
     };
   }, [scopeKey]);
 
   const handleGenerate = async () => {
-    if (!b || !approvedHead || !canExport) return;
+    if (!b || !approvedHead || !canExport || busy) return;
+    const startKey = scopeKey;
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
     setBusy(true);
     setErrMsg("");
     setStatusMsg("Generating approved 4-view DXF review drawing...");
     try {
-      const created = await c.send(
-        "POST /api/projects/{project}/bundles/{bundle}/drawings",
-        { title_note: titleNote.trim() || null },
-        { project: r.project_id, bundle: b.id }
+      const created = await request<DrawingMetadata>(
+        `/api/projects/${encodeURIComponent(
+          r.project_id
+        )}/bundles/${encodeURIComponent(b.id)}/drawings`,
+        {
+          method: "POST",
+          csrf: c.identity.csrf,
+          body: { title_note: titleNote.trim() || null },
+          signal: ctrl.signal,
+        }
       );
-      if (activeKey.current !== scopeKey) return;
+      if (ctrl.signal.aborted || activeKey.current !== startKey) return;
       setDrawings((prev) =>
         prev.some((x) => x.id === created.id) ? prev : [created, ...prev]
       );
       setStatusMsg(`Review drawing ${created.filename} ready.`);
     } catch (err) {
-      if (activeKey.current !== scopeKey) return;
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setStatusMsg("");
       setErrMsg(
         err instanceof Problem
@@ -171,14 +197,19 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
           : "Could not generate DXF review drawing."
       );
     } finally {
-      if (activeKey.current === scopeKey) setBusy(false);
+      if (activeKey.current === startKey) setBusy(false);
     }
   };
 
   const handleDownload = async (d: DrawingMetadata) => {
+    if (busy) return;
+    const startKey = scopeKey;
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
+    setBusy(true);
     setErrMsg("");
     setStatusMsg(`Downloading ${d.filename}...`);
-    const ctrl = new AbortController();
     try {
       await saveAttachment(
         c,
@@ -189,20 +220,29 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
         d.filename,
         ctrl.signal
       );
+      if (ctrl.signal.aborted || activeKey.current !== startKey) return;
       setStatusMsg(`Downloaded ${d.filename}.`);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setStatusMsg("");
       setErrMsg(
         err instanceof Problem
           ? err.message
           : "Download failed or access changed."
       );
+    } finally {
+      if (activeKey.current === startKey) setBusy(false);
     }
   };
 
   const handleCheckUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canExport) return;
+    if (!canExport || busy) return;
     const file = fileRef.current?.files?.[0];
     if (!file) {
       setErrMsg("Select a drawing file to check.");
@@ -213,6 +253,10 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
       setErrMsg(localErr);
       return;
     }
+    const startKey = scopeKey;
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
     setBusy(true);
     setErrMsg("");
     setExplainState({ kind: "idle" });
@@ -224,25 +268,36 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
       if (tolInput.trim())
         form.set("expected_tolerance_mm", String(Number(tolInput.trim())));
       form.set("require_weld_check", weldReq ? "true" : "false");
-      const rep = await c.send(
-        "POST /api/projects/{project}/revisions/{key}/drawings/check",
-        form,
-        { project: r.project_id, key: r.id }
+      const rep = await request<DrawingCheckReport>(
+        `/api/projects/${encodeURIComponent(
+          r.project_id
+        )}/revisions/${encodeURIComponent(r.id)}/drawings/check`,
+        {
+          method: "POST",
+          csrf: c.identity.csrf,
+          body: form,
+          signal: ctrl.signal,
+        }
       );
-      if (activeKey.current !== scopeKey) return;
+      if (ctrl.signal.aborted || activeKey.current !== startKey) return;
       setChecks((prev) => [rep, ...prev]);
       setActiveCheck(rep);
       setStatusMsg(
         `Drawing check complete: ${drawingOverallLabel(rep.overall_status)}.`
       );
     } catch (err) {
-      if (activeKey.current !== scopeKey) return;
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setStatusMsg("");
       setErrMsg(
         err instanceof Problem ? err.message : "Could not check drawing."
       );
     } finally {
-      if (activeKey.current === scopeKey) setBusy(false);
+      if (activeKey.current === startKey) setBusy(false);
     }
   };
 
@@ -269,6 +324,10 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setExplainState({
         kind: "error",
         message:

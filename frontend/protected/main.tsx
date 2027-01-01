@@ -1,5 +1,6 @@
 import { forgetOrigin } from "./Review";
 import { forget, bound } from "./inspection";
+import { clearAiStatusCache } from "./useAiStatus";
 import { loadReview } from "./reviewData";
 import { Workspace, loadWorkspace } from "./workspace";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
@@ -62,6 +63,7 @@ function discard() {
   history.replaceState(null, "", location.pathname + home);
 }
 function clear(retainView = false) {
+  clearAiStatusCache();
   if (!retainView) {
     forget();
     forgetOrigin();

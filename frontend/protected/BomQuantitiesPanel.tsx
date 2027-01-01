@@ -20,12 +20,15 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
   onSelectOccurrence,
   inspectBaseHref,
 }: Props) {
-  const scopeKey = `${c.identity.id}:${projectId}:${revisionId}`;
+  const scopeKey = `${c.identity.id}:${
+    c.p?.role ?? ""
+  }:${projectId}:${revisionId}`;
   const activeKey = useRef(scopeKey);
   const [bom, setBom] = useState<ModelBom | null>(null);
   const [materials, setMaterials] = useState<MaterialRecord[]>([]);
   const [errMsg, setErrMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [busy, setBusy] = useState(false);
   const [matName, setMatName] = useState("");
   const [matDensity, setMatDensity] = useState("");
   const [matYield, setMatYield] = useState("");
@@ -33,6 +36,8 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
   const [assignClassId, setAssignClassId] = useState("");
   const [assignMatId, setAssignMatId] = useState("");
   const [assignReason, setAssignReason] = useState("");
+  const actionCtrl = useRef<AbortController | null>(null);
+  const assignKey = useRef<{ sig: string; key: string } | null>(null);
   const canWrite = c.p?.role === "owner" || c.p?.role === "engineer";
   const canExport = c.p?.role !== "viewer";
 
@@ -52,6 +57,10 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (activeKey.current !== scopeKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        setBom(null);
+        setMaterials([]);
+      }
       setErrMsg(
         passiveLoadError(err, "Could not load model bill of materials.")
       );
@@ -60,19 +69,30 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
 
   useEffect(() => {
     activeKey.current = scopeKey;
+    actionCtrl.current?.abort();
+    assignKey.current = null;
     setBom(null);
+    setMaterials([]);
+    setBusy(false);
     setErrMsg("");
     setStatusMsg("");
     const ctrl = new AbortController();
     void refreshBom(ctrl.signal);
-    return () => ctrl.abort();
+    return () => {
+      ctrl.abort();
+      actionCtrl.current?.abort();
+    };
   }, [scopeKey]);
 
   const handleDownloadCsv = async () => {
-    if (!bom || !canExport) return;
+    if (!bom || !canExport || busy) return;
+    const startKey = scopeKey;
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
+    setBusy(true);
     setErrMsg("");
     setStatusMsg("Preparing traceable CSV...");
-    const ctrl = new AbortController();
     try {
       const path = `/api/projects/${encodeURIComponent(
         projectId
@@ -88,7 +108,8 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
       const blob = await response.blob();
       const me = await c.get("/api/me");
       const projects = await c.get("/api/projects");
-      if (!c.active()) return;
+      if (ctrl.signal.aborted || !c.active() || activeKey.current !== startKey)
+        return;
       if (
         me.id !== c.identity.id ||
         !projects.some(
@@ -108,58 +129,115 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
       }
       setStatusMsg(`Downloaded MechDex-BOM-R${bom.revision_number}.csv.`);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setStatusMsg("");
       setErrMsg(err instanceof Problem ? err.message : "CSV export failed.");
+    } finally {
+      if (activeKey.current === startKey) setBusy(false);
     }
   };
 
   const handleCreateMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite) return;
+    if (!canWrite || busy) return;
+    const startKey = scopeKey;
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
+    setBusy(true);
     setErrMsg("");
     try {
-      await c.send(
-        "POST /api/projects/{project}/materials",
+      await request(
+        `/api/projects/${encodeURIComponent(projectId)}/materials`,
         {
-          name: matName.trim(),
-          density_g_cm3: Number(matDensity),
-          yield_strength_mpa: matYield.trim() ? Number(matYield) : null,
-          source_reference: matRef.trim(),
-        },
-        { project: projectId }
+          method: "POST",
+          csrf: c.identity.csrf,
+          body: {
+            name: matName.trim(),
+            density_g_cm3: Number(matDensity),
+            yield_strength_mpa: matYield.trim() ? Number(matYield) : null,
+            source_reference: matRef.trim(),
+          },
+          signal: ctrl.signal,
+        }
       );
+      if (ctrl.signal.aborted || activeKey.current !== startKey) return;
       setMatName("");
       setMatDensity("");
       setMatYield("");
       setMatRef("");
       setStatusMsg("Sourced material recorded.");
-      const ctrl = new AbortController();
       await refreshBom(ctrl.signal);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setErrMsg(
         err instanceof Problem ? err.message : "Could not save material."
       );
+    } finally {
+      if (activeKey.current === startKey) setBusy(false);
     }
   };
 
   const handleAssignMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite || !assignClassId || !assignMatId) return;
+    if (!canWrite || !assignClassId || !assignMatId || busy) return;
+    const startKey = scopeKey;
+    const payload = {
+      material_id: assignMatId,
+      reason: assignReason.trim(),
+    };
+    const sig = JSON.stringify({ cls: assignClassId, ...payload });
+    if (!assignKey.current || assignKey.current.sig !== sig) {
+      assignKey.current = { sig, key: crypto.randomUUID() };
+    }
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
+    setBusy(true);
     setErrMsg("");
     try {
-      await c.send(
-        "POST /api/projects/{project}/classes/{cls}/material",
-        { material_id: assignMatId, reason: assignReason.trim() },
-        { project: projectId, cls: assignClassId }
+      await request(
+        `/api/projects/${encodeURIComponent(
+          projectId
+        )}/classes/${encodeURIComponent(assignClassId)}/material`,
+        {
+          method: "POST",
+          csrf: c.identity.csrf,
+          body: { ...payload, request_key: assignKey.current.key },
+          signal: ctrl.signal,
+        }
       );
+      if (ctrl.signal.aborted || activeKey.current !== startKey) return;
+      assignKey.current = null;
       setAssignReason("");
       setStatusMsg("Material assigned to component class.");
-      const ctrl = new AbortController();
       await refreshBom(ctrl.signal);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        assignKey.current = null;
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
+      if (err instanceof Problem && [409, 422].includes(err.status)) {
+        assignKey.current = null;
+      }
       setErrMsg(
         err instanceof Problem ? err.message : "Could not assign material."
       );
+    } finally {
+      if (activeKey.current === startKey) setBusy(false);
     }
   };
 
@@ -197,7 +275,11 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
 
           <div className="g03Controls">
             {canExport ? (
-              <button type="button" onClick={() => void handleDownloadCsv()}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleDownloadCsv()}
+              >
                 Download BOM CSV
               </button>
             ) : (
@@ -330,7 +412,9 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
                       placeholder="ASM / MMPDS datasheet"
                     />
                   </label>
-                  <button type="submit">Add sourced material</button>
+                  <button type="submit" disabled={busy}>
+                    {busy ? "Saving..." : "Add sourced material"}
+                  </button>
                 </form>
 
                 {c.classes.length > 0 && materials.length > 0 && (
@@ -374,7 +458,9 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
                         onChange={(e) => setAssignReason(e.target.value)}
                       />
                     </label>
-                    <button type="submit">Assign material to class</button>
+                    <button type="submit" disabled={busy}>
+                      {busy ? "Assigning..." : "Assign material to class"}
+                    </button>
                   </form>
                 )}
               </div>

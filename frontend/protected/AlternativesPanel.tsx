@@ -28,7 +28,9 @@ export const AlternativesPanel = memo(function AlternativesPanel({
   projectId,
   revisionId,
 }: Props) {
-  const scopeKey = `${c.identity.id}:${projectId}:${revisionId}`;
+  const scopeKey = `${c.identity.id}:${
+    c.p?.role ?? ""
+  }:${projectId}:${revisionId}`;
   const activeKey = useRef(scopeKey);
   const canWrite = c.p?.role === "owner" || c.p?.role === "engineer";
   const [records, setRecords] = useState<StructuralEvidenceRecord[]>([]);
@@ -38,6 +40,8 @@ export const AlternativesPanel = memo(function AlternativesPanel({
   const [comp, setComp] = useState<StructuralComparisonReport | null>(null);
   const [errMsg, setErrMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [explainState, setExplainState] = useState<ExplainState>({
     kind: "idle",
   });
@@ -60,6 +64,8 @@ export const AlternativesPanel = memo(function AlternativesPanel({
   const [refNote, setRefNote] = useState("");
   const aiStatus = useAiStatus(c);
   const explainCtrl = useRef<AbortController | null>(null);
+  const actionCtrl = useRef<AbortController | null>(null);
+  const pendingKey = useRef<{ sig: string; key: string } | null>(null);
 
   const loadRecords = async (signal: AbortSignal) => {
     try {
@@ -87,6 +93,13 @@ export const AlternativesPanel = memo(function AlternativesPanel({
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (activeKey.current !== scopeKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        setRecords([]);
+        setMaterials([]);
+        setBaseId("");
+        setCandId("");
+        setComp(null);
+      }
       setErrMsg(
         passiveLoadError(err, "Could not load structural variant evidence.")
       );
@@ -96,9 +109,17 @@ export const AlternativesPanel = memo(function AlternativesPanel({
   useEffect(() => {
     activeKey.current = scopeKey;
     explainCtrl.current?.abort();
+    actionCtrl.current?.abort();
+    pendingKey.current = null;
     setExplainState({ kind: "idle" });
     setTargetRev(revisionId);
+    setRecords([]);
+    setMaterials([]);
+    setBaseId("");
+    setCandId("");
     setComp(null);
+    setSaving(false);
+    setComparing(false);
     setErrMsg("");
     setStatusMsg("");
     const ctrl = new AbortController();
@@ -106,79 +127,123 @@ export const AlternativesPanel = memo(function AlternativesPanel({
     return () => {
       ctrl.abort();
       explainCtrl.current?.abort();
+      actionCtrl.current?.abort();
     };
   }, [scopeKey]);
 
   const handleRecord = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite || !targetRev) return;
+    if (!canWrite || !targetRev || saving) return;
+    const startKey = scopeKey;
+    const payload = {
+      variant_role: role,
+      material_id: materialId || null,
+      evidence_source: sourceKind,
+      solver_name:
+        sourceKind === "imported_external" ? solverName.trim() : null,
+      analysis_type:
+        sourceKind === "imported_external" ? analysisType.trim() : null,
+      load_case_id:
+        sourceKind === "imported_external" ? loadCaseId.trim() : null,
+      load_magnitude_n:
+        sourceKind === "imported_external" && loadMag.trim()
+          ? Number(loadMag)
+          : null,
+      load_direction:
+        sourceKind === "imported_external" ? loadDir.trim() : null,
+      boundary_conditions:
+        sourceKind === "imported_external" ? boundaryCond.trim() : null,
+      mesh_elements:
+        sourceKind === "imported_external" && meshCount.trim()
+          ? Number(meshCount)
+          : null,
+      convergence_verified: sourceKind === "imported_external" ? convOk : false,
+      max_von_mises_mpa:
+        sourceKind === "imported_external" && stressMpa.trim()
+          ? Number(stressMpa)
+          : null,
+      max_displacement_mm:
+        sourceKind === "imported_external" && dispMm.trim()
+          ? Number(dispMm)
+          : null,
+      reference: refNote.trim(),
+    };
+    const sig = JSON.stringify({ targetRev, ...payload });
+    if (!pendingKey.current || pendingKey.current.sig !== sig) {
+      pendingKey.current = { sig, key: crypto.randomUUID() };
+    }
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
+    setSaving(true);
     setErrMsg("");
     try {
-      await c.send(
-        "POST /api/projects/{project}/revisions/{key}/structural-evidence",
+      await request(
+        `/api/projects/${encodeURIComponent(
+          projectId
+        )}/revisions/${encodeURIComponent(targetRev)}/structural-evidence`,
         {
-          variant_role: role,
-          material_id: materialId || null,
-          evidence_source: sourceKind,
-          solver_name:
-            sourceKind === "imported_external" ? solverName.trim() : null,
-          analysis_type:
-            sourceKind === "imported_external" ? analysisType.trim() : null,
-          load_case_id:
-            sourceKind === "imported_external" ? loadCaseId.trim() : null,
-          load_magnitude_n:
-            sourceKind === "imported_external" && loadMag.trim()
-              ? Number(loadMag)
-              : null,
-          load_direction:
-            sourceKind === "imported_external" ? loadDir.trim() : null,
-          boundary_conditions:
-            sourceKind === "imported_external" ? boundaryCond.trim() : null,
-          mesh_elements:
-            sourceKind === "imported_external" && meshCount.trim()
-              ? Number(meshCount)
-              : null,
-          convergence_verified:
-            sourceKind === "imported_external" ? convOk : false,
-          max_von_mises_mpa:
-            sourceKind === "imported_external" && stressMpa.trim()
-              ? Number(stressMpa)
-              : null,
-          max_displacement_mm:
-            sourceKind === "imported_external" && dispMm.trim()
-              ? Number(dispMm)
-              : null,
-          reference: refNote.trim(),
-        },
-        { project: projectId, key: targetRev }
+          method: "POST",
+          csrf: c.identity.csrf,
+          body: { ...payload, request_key: pendingKey.current.key },
+          signal: ctrl.signal,
+        }
       );
+      if (ctrl.signal.aborted || activeKey.current !== startKey) return;
+      pendingKey.current = null;
       setRefNote("");
       setStatusMsg("Recorded structural variant evidence.");
-      const ctrl = new AbortController();
       await loadRecords(ctrl.signal);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        pendingKey.current = null;
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
+      if (err instanceof Problem && [409, 422].includes(err.status)) {
+        pendingKey.current = null;
+      }
       setErrMsg(
         err instanceof Problem
           ? err.message
           : "Could not save structural variant evidence."
       );
+    } finally {
+      if (activeKey.current === startKey) setSaving(false);
     }
   };
 
   const handleCompare = async () => {
-    if (!distinctAlternativePairs(records, baseId, candId)) return;
+    if (!distinctAlternativePairs(records, baseId, candId) || comparing) return;
+    const startKey = scopeKey;
+    actionCtrl.current?.abort();
+    const ctrl = new AbortController();
+    actionCtrl.current = ctrl;
+    setComparing(true);
     setErrMsg("");
     setExplainState({ kind: "idle" });
     try {
-      const rep = await c.get(
-        "/api/projects/{project}/alternatives/compare",
-        { project: projectId },
-        { baseline_id: baseId, candidate_id: candId }
+      const rep = await request<StructuralComparisonReport>(
+        `/api/projects/${encodeURIComponent(projectId)}/alternatives/compare`,
+        {
+          signal: ctrl.signal,
+          query: { baseline_id: baseId, candidate_id: candId },
+        }
       );
-      if (activeKey.current !== scopeKey) return;
+      if (ctrl.signal.aborted || activeKey.current !== startKey) return;
       setComp(rep);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setErrMsg(err instanceof Problem ? err.message : "Comparison failed.");
+    } finally {
+      if (activeKey.current === startKey) setComparing(false);
     }
   };
 
@@ -204,6 +269,10 @@ export const AlternativesPanel = memo(function AlternativesPanel({
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (activeKey.current !== startKey) return;
+      if (err instanceof Problem && [401, 403, 404].includes(err.status)) {
+        c.refresh("Access changed or resource unavailable.");
+        return;
+      }
       setExplainState({
         kind: "error",
         message:
@@ -277,10 +346,12 @@ export const AlternativesPanel = memo(function AlternativesPanel({
           </label>
           <button
             type="button"
-            disabled={!distinctAlternativePairs(records, baseId, candId)}
+            disabled={
+              comparing || !distinctAlternativePairs(records, baseId, candId)
+            }
             onClick={() => void handleCompare()}
           >
-            Compare bracket alternatives
+            {comparing ? "Comparing..." : "Compare bracket alternatives"}
           </button>
         </div>
       ) : (
@@ -591,7 +662,9 @@ export const AlternativesPanel = memo(function AlternativesPanel({
                 placeholder="External simulation report / drawing ref"
               />
             </label>
-            <button type="submit">Record variant evidence</button>
+            <button type="submit" disabled={saving}>
+              {saving ? "Recording..." : "Record variant evidence"}
+            </button>
           </form>
         </details>
       )}

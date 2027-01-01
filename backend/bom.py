@@ -9,7 +9,9 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
+import bindings
 import components
+import paths
 from access import EXPORT, WRITE, audit, membership, transaction
 from contracts import Point, Wire
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -54,6 +56,7 @@ class MaterialRecord(Wire):
 class ClassMaterialAssign(Wire):
     material_id: UUID
     reason: RefText
+    request_key: UUID | None = None
 
 
 class ClassMaterialLink(Wire):
@@ -129,7 +132,7 @@ def csv_safe_cell(val: object) -> str:
     s = str(val).replace("\x00", "")
     stripped = s.lstrip(" \t\r\n")
     if s and (
-        s[0] in ("=", "+", "-", "@", "\t", "\r")
+        s[0] in ("=", "+", "-", "@", "\t", "\r", "\n")
         or (stripped and stripped[0] in ("=", "+", "-", "@"))
     ):
         return "'" + s
@@ -404,11 +407,25 @@ def assign_class_material(
                 (project, body.material_id),
             ).fetchone()
         )
+        digest = paths.fingerprint(
+            [str(project), str(cls), str(body.material_id), body.reason]
+        )
+        prior = bindings.replay(db, actor, body.request_key, "class_material", digest)
+        if prior:
+            existing = db.execute(
+                "SELECT * FROM class_materials WHERE project_id=%s AND id=%s",
+                (project, prior),
+            ).fetchone()
+            if existing:
+                return ClassMaterialLink(**existing)
         row = db.execute(
             """INSERT INTO class_materials(project_id,class_id,material_id,reason,author)
                VALUES(%s,%s,%s,%s,%s) RETURNING *""",
             (project, cls, body.material_id, body.reason, actor),
         ).fetchone()
+        bindings.remember(
+            db, actor, body.request_key, "class_material", digest, row["id"]
+        )
         audit(db, actor, "material.assign", project, row["id"])
         return ClassMaterialLink(**row)
 

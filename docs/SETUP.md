@@ -38,7 +38,16 @@ Obtain a trusted PostgreSQL 16 Windows distribution. Copy its matching bin, lib 
 .\.venv\Scripts\python.exe tests/ui_release.py
 ~~~
 
-The harness creates and verifies temporary databases with random credentials. Preserve the output paths privately. The second command suite replays UI assertions with synthetic protected roles. Within that suite the five selection slots use the same compiled build on independent origins. They check interaction reliability, never historical speed. The visual helper modules share a fixture context and use the retained F04 setup fragments. If tests/f04.py changes, check the fragment boundaries before accepting results.
+The harness creates and verifies temporary databases with random credentials. Preserve the output paths privately. For targeted diagnosis during development, `tests/run_release.py` also supports `--stage backend|restart|browser`, `--modes f1,f2,...`, and `--out-dir <path>` (writing `summary.json` with `partial: true`; targeted runs never substitute for the full zero-argument release sweep). The second command suite replays UI assertions with synthetic protected roles. Within that suite the five selection slots use the same compiled build on independent origins. They check interaction reliability, never historical speed. The visual helper modules share a fixture context and use the retained F04 setup fragments. If tests/f04.py changes, check the fragment boundaries before accepting results.
+
+## Backup, restore, and recovery (PostgreSQL 16)
+
+All MechDex CAD files, derived DXF sheets, BOM materials, structural evidence, validation bundles, and review histories live inside PostgreSQL (`bytea` + relational tables with append-only history triggers). No separate object-store directory is required for recovery.
+
+- **Offline physical backup / restore (portable `.venv/pg16` runtime):** `.venv/pg16/bin` bundles `initdb.exe`, `pg_ctl.exe`, and `postgres.exe` without `pg_dump.exe`/`pg_restore.exe`. Stop the target cluster cleanly with `pg_ctl stop -w`, copy the entire `data/` directory to a private backup location (preserving permissions and never removing `postmaster.pid` or WAL files), and restore by starting a PostgreSQL 16 server against the copied directory on an unused loopback port.
+- **Logical backup / restore:** Use **matching PostgreSQL 16** `pg_dump -Fc` and `pg_restore --no-owner --no-privileges` binaries against a fresh empty target database. Using newer major-version tools (for example host PostgreSQL 18 `pg_dump` restoring into PostgreSQL 16) emits `SET transaction_timeout = 0;`, which PostgreSQL 16 rejects as an unrecognized configuration parameter.
+- **Never** restore over a live or personal database. Always verify restored artifacts (DXF, BOM CSV, HTML report, Evidence JSON), access denials, and session revocation records via a fresh API instance before accepting recovery.
+- **Local Python tooling note:** Keep `pip>=26.2` in the project `.venv` to resolve upstream installer advisories; `cadquery-ocp==7.8.1.1.post1` pins `vtk==9.3.1` and transitively `matplotlib`/`pillow`, none of which are exposed to untrusted file loaders in the API or CAD subprocesses. See [G05 reliability & security guide](G05.md).
 
 ## Start a personal development instance
 

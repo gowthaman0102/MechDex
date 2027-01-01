@@ -1,10 +1,12 @@
 import hashlib
 import json
+import logging
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+from contextvars import ContextVar
 from functools import lru_cache
 from importlib.metadata import version
 from pathlib import Path
@@ -13,6 +15,8 @@ from fastapi import HTTPException
 
 ROOT = Path(__file__).resolve().parent
 lock = threading.Lock()
+logger = logging.getLogger(__name__)
+request_id_var: ContextVar[str] = ContextVar("mechdex_request_id", default="-")
 ENGINE = (
     f"separation-1 / CadQuery {version('cadquery')} / OCP {version('cadquery-ocp')}"
 )
@@ -34,16 +38,17 @@ def read_upload(file):
     return name, raw
 
 
-def calculate(raw, minimum):
+def calculate(raw, minimum, *, request_id=None):
     if not lock.acquire(False):
         raise HTTPException(409, "Another calculation is running. Retry shortly.")
     start = time.monotonic()
+    req_tag = request_id or request_id_var.get()
     try:
         with tempfile.TemporaryDirectory() as folder:
             src = Path(folder) / "model.step"
             dest = Path(folder) / "results.json"
             src.write_bytes(raw)
-            subprocess.run(
+            proc = subprocess.run(
                 [
                     sys.executable,
                     str(ROOT / "geometry.py"),
@@ -52,10 +57,25 @@ def calculate(raw, minimum):
                     str(dest),
                 ],
                 timeout=90,
-                check=True,
+                check=False,
                 stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
             )
-            data = json.loads(dest.read_text())
+            if proc.returncode != 0:
+                logger.warning(
+                    "CAD worker non-zero exit=%s req=%s", proc.returncode, req_tag
+                )
+                raise HTTPException(
+                    503,
+                    "CAD worker failed unexpectedly. Retry shortly; no revision was saved.",
+                )
+            if not dest.is_file():
+                logger.warning("CAD worker missing output req=%s", req_tag)
+                raise HTTPException(
+                    503,
+                    "CAD worker produced no output. Retry shortly; no revision was saved.",
+                )
+            data = json.loads(dest.read_text(encoding="utf-8"))
             if "error" in data:
                 raise HTTPException(422, data["error"])
             data.update(
@@ -64,14 +84,18 @@ def calculate(raw, minimum):
                 elapsed_ms=round((time.monotonic() - start) * 1000),
             )
             return data
+    except HTTPException:
+        raise
     except subprocess.TimeoutExpired:
+        logger.warning("CAD worker timeout req=%s", req_tag)
         raise HTTPException(
             408, "CAD processing exceeded 90 seconds. Try a smaller assembly."
         )
-    except (subprocess.SubprocessError, OSError, ValueError):
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        logger.warning("CAD worker error=%s req=%s", type(exc).__name__, req_tag)
         raise HTTPException(
-            422,
-            "CAD calculation incomplete. Check the STEP file or try a smaller assembly.",
+            503,
+            "CAD worker unavailable or incomplete. Retry shortly; no revision was saved.",
         )
     finally:
         lock.release()

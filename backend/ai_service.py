@@ -1468,20 +1468,42 @@ def _drawing_check_context(
     ]
     for idx, it in enumerate(non_ok[:8]):
         fid = f"fact_item_{idx + 1}"
-        # Keep anonymized field_id and verified numeric comparison only; avoid echoing raw filenames.
+        # Never forward raw uploaded DXF text or unvalidated reasons to the model (indirect prompt injection).
+        safe_field = (
+            it.field_id
+            if re.fullmatch(r"[A-Za-z0-9_-]{1,48}", it.field_id)
+            else f"FIELD_{idx + 1}"
+        )
+        safe_expected = re.sub(r"[\x00-\x1f\x7f]+", " ", it.expected_rule).strip()[:120]
+        safe_action = re.sub(r"[\x00-\x1f\x7f]+", " ", it.corrective_action).strip()[
+            :140
+        ]
+        safe_obs_nums = (
+            re.findall(r"-?\d+(?:\.\d+)?", it.observed_value)
+            if it.observed_value
+            and it.category
+            in ("geometry_extent", "functional_dimension", "tolerance_or_standard")
+            else []
+        )
+        obs_clause = (
+            f" Observed numeric token(s): {', '.join(safe_obs_nums[:2])}."
+            if safe_obs_nums
+            else ""
+        )
         facts.append(
             ai_provider.EvidenceFact(
                 fact_id=fid,
                 role=it.status,
-                relation=f"field={it.field_id};status={it.status}",
-                statement=f"{it.field_id} ({it.status}): {it.reason} Action: {it.corrective_action}",
+                relation=f"field={safe_field};category={it.category};status={it.status}",
+                statement=f"{safe_field} ({it.status}, expected {safe_expected}).{obs_clause} Action: {safe_action}",
             )
         )
         if it.status == "mismatch" and len(req_ids) < 4:
             req_ids.append(fid)
-        for num_txt in re.findall(
-            r"-?\d+(?:\.\d+)?", f"{it.expected_rule} {it.observed_value or ''}"
-        ):
+        for num_txt in [
+            *re.findall(r"-?\d+(?:\.\d+)?", it.expected_rule),
+            *safe_obs_nums[:4],
+        ]:
             try:
                 allowed_nums.append(float(num_txt))
             except ValueError:

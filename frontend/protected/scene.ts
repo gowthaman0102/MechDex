@@ -103,8 +103,28 @@ export function mount(
   // Mount and the first display update share a synchronous layout pass.
   // Keep camera fitting intact but submit only the complete first scene.
   let composing = true;
-  let structuralKey = "";
+  let lastStruct:
+    | {
+        ids: string[];
+        hidden: string[];
+        points?: V[];
+        overlay?: Overlay;
+        target: string;
+        install: boolean;
+        length: number;
+      }
+    | undefined;
   let movingRefs: T.Object3D[] = [];
+  const sameArr = (a: string[], b: string[]) =>
+    a === b || (a.length === b.length && a.every((v, i) => v === b[i]));
+  const samePoints = (a?: V[], b?: V[]) =>
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.length === b.length &&
+      a.every(
+        (p, i) => p[0] === b[i][0] && p[1] === b[i][1] && p[2] === b[i][2]
+      ));
   let width = 0,
     height = 0,
     pixelRatio = 0;
@@ -287,7 +307,7 @@ export function mount(
   function dispose() {
     if (disposed) return;
     disposed = true;
-    structuralKey = "";
+    lastStruct = undefined;
     movingRefs = [];
     cancel();
     canvas.removeEventListener("keydown", shortcuts);
@@ -365,27 +385,43 @@ export function mount(
     const shift = o
       ? vector(offset(o, travel, length, install))
       : new T.Vector3();
-    const nextKey = JSON.stringify([
-      ids,
-      hidden,
-      points ?? null,
-      o ?? null,
-      target ?? "",
-      install,
-      length,
-    ]);
-    if (!first && nextKey === structuralKey) {
-      for (const obj of movingRefs) obj.position.copy(shift);
-      canvas.dataset.visible = JSON.stringify(
-        [...meshes.values()]
-          .filter((x) => x.visible)
-          .map((x) => [x.name, x.position.toArray(), x.material.color.getHex()])
-      );
+    const nextTarget = target ?? "";
+    const structurallyEqual =
+      !first &&
+      !!lastStruct &&
+      lastStruct.target === nextTarget &&
+      lastStruct.install === install &&
+      lastStruct.length === length &&
+      lastStruct.overlay === o &&
+      sameArr(lastStruct.ids, ids) &&
+      sameArr(lastStruct.hidden, hidden) &&
+      samePoints(lastStruct.points, points);
+    if (structurallyEqual) {
+      if (movingRefs.length) {
+        for (const obj of movingRefs) obj.position.copy(shift);
+        canvas.dataset.visible = JSON.stringify(
+          [...meshes.values()]
+            .filter((x) => x.visible)
+            .map((x) => [
+              x.name,
+              x.position.toArray(),
+              x.material.color.getHex(),
+            ])
+        );
+      }
       composing = false;
       draw();
       return;
     }
-    structuralKey = nextKey;
+    lastStruct = {
+      ids: [...ids],
+      hidden: [...hidden],
+      points,
+      overlay: o,
+      target: nextTarget,
+      install,
+      length,
+    };
     movingRefs = [];
     release(helpers);
     function outline(g: T.BufferGeometry, color: number, at = new T.Vector3()) {

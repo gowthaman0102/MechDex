@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Problem } from "./api";
 import type { Controls } from "./workspace";
-import type { AIStatus, RelatedCheckRef } from "./wire";
+import type { RelatedCheckRef } from "./wire";
 import { RecommendPanel } from "./RecommendPanel";
+import { useAiStatusControl } from "./useAiStatus";
 import {
   buildExplainRequest,
   describeStatus,
@@ -42,9 +43,8 @@ export const FindingAdvice = memo(function FindingAdvice({
   poseLabel,
   onSelectCheck,
 }: Props) {
-  const [aiStatus, setAiStatus] = useState<AIStatus | null>(null);
+  const { status: aiStatus, recheck: recheckAiStatus } = useAiStatusControl(c);
   const [state, setState] = useState<ViewState>({ kind: "idle" });
-  const [statusTick, recheckStatus] = useState(0);
   const activeController = useRef<AbortController | null>(null);
   const requestSeq = useRef(0);
   const mounted = useRef(true);
@@ -52,53 +52,12 @@ export const FindingAdvice = memo(function FindingAdvice({
 
   useEffect(() => {
     mounted.current = true;
-    const statusAbort = new AbortController();
-    const readStatus = async () => {
-      try {
-        const res = await fetch("/api/ai/status", {
-          credentials: "same-origin",
-          cache: "no-store",
-          redirect: "error",
-          signal: statusAbort.signal,
-        });
-        if (res.status === 401 || res.status === 403) {
-          if (mounted.current && c.active()) {
-            setAiStatus({
-              enabled: false,
-              status: "unavailable",
-              reason_code: "status_unavailable",
-            });
-          }
-          return;
-        }
-        if (!res.ok) throw new Problem(res.status);
-        const data = (await res.json()) as AIStatus;
-        if (mounted.current && c.active() && !statusAbort.signal.aborted) {
-          setAiStatus(data);
-        }
-      } catch (e) {
-        if (
-          statusAbort.signal.aborted ||
-          (e instanceof Error && e.name === "AbortError")
-        )
-          return;
-        if (mounted.current && c.active()) {
-          setAiStatus({
-            enabled: false,
-            status: "unavailable",
-            reason_code: "status_unreachable",
-          });
-        }
-      }
-    };
-    void readStatus();
     return () => {
       mounted.current = false;
-      statusAbort.abort();
       activeController.current?.abort();
       activeController.current = null;
     };
-  }, [statusTick]);
+  }, []);
 
   // Clear pending and displayed advisory output immediately if selection, user, or role changes.
   useEffect(() => {
@@ -262,14 +221,7 @@ export const FindingAdvice = memo(function FindingAdvice({
           </button>
         )}
         {availability.state === "unavailable" && (
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              setAiStatus(null);
-              recheckStatus((n) => n + 1);
-            }}
-          >
+          <button type="button" className="quiet" onClick={recheckAiStatus}>
             Recheck AI status
           </button>
         )}

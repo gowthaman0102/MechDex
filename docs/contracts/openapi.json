@@ -1181,6 +1181,18 @@
             "pattern": "\\S",
             "title": "Reason",
             "type": "string"
+          },
+          "request_key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Key"
           }
         },
         "required": [
@@ -9270,6 +9282,18 @@
             "pattern": "\\S",
             "title": "Reference",
             "type": "string"
+          },
+          "request_key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Key"
           },
           "solver_name": {
             "anyOf": [

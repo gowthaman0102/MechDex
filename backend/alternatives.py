@@ -9,7 +9,9 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
+import bindings
 import components
+import paths
 from access import WRITE, audit, membership, transaction
 from contracts import Wire
 from fastapi import APIRouter, HTTPException, Request
@@ -43,6 +45,7 @@ class StructuralEvidenceInput(Wire):
     max_von_mises_mpa: StrictFloat | None = Field(default=None, ge=0, le=1e7)
     max_displacement_mm: StrictFloat | None = Field(default=None, ge=0, le=1e6)
     reference: Text
+    request_key: UUID | None = None
 
     @model_validator(mode="after")
     def validate_source_fields(self) -> StructuralEvidenceInput:
@@ -371,12 +374,18 @@ def record_structural_evidence(
                     (project, body.material_id),
                 ).fetchone()
             )
-        payload = body.model_dump(mode="json")
+        payload = body.model_dump(mode="json", exclude={"request_key"})
         digest = hashlib.sha256(
             json.dumps(
                 payload, sort_keys=True, separators=(",", ":"), allow_nan=False
             ).encode()
         ).hexdigest()
+        replay_digest = paths.fingerprint([str(project), str(key), digest])
+        prior = bindings.replay(
+            db, actor, body.request_key, "structural_evidence", replay_digest
+        )
+        if prior:
+            return _fetch_evidence_record(db, project, prior)
         inserted = db.execute(
             """INSERT INTO structural_evidence(
                 project_id,model_id,revision_id,variant_role,material_id,evidence_source,
@@ -411,6 +420,14 @@ def record_structural_evidence(
                 actor,
             ),
         ).fetchone()
+        bindings.remember(
+            db,
+            actor,
+            body.request_key,
+            "structural_evidence",
+            replay_digest,
+            inserted["id"],
+        )
         audit(db, actor, "alternatives.record", project, inserted["id"])
         return _fetch_evidence_record(db, project, inserted["id"])
 

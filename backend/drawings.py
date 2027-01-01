@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import bundles
+import cad
 import components
 import ezdxf
 import reviews
@@ -59,6 +61,7 @@ REQUIRED_VIEW_LABELS = (
 )
 STANDARD_SCALES = (2.0, 1.0, 0.5, 0.25, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001)
 _projection_lock = threading.Lock()
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/projects/{project}")
 
@@ -146,17 +149,20 @@ def _fmt_mm(val: float) -> str:
     return "0" if abs(rounded) <= 1e-9 else f"{rounded:g}"
 
 
-def _run_projection(raw_step: bytes, expected_digest: str) -> dict[str, Any]:
+def _run_projection(
+    raw_step: bytes, expected_digest: str, *, request_id: str | None = None
+) -> dict[str, Any]:
     if not _projection_lock.acquire(False):
         raise HTTPException(
             409, "Another drawing projection is running. Retry shortly."
         )
+    req_tag = request_id or cad.request_id_var.get()
     try:
         with tempfile.TemporaryDirectory() as folder:
             src = Path(folder) / "model.step"
             dest = Path(folder) / "projection.json"
             src.write_bytes(raw_step)
-            subprocess.run(
+            proc = subprocess.run(
                 [
                     sys.executable,
                     str(ROOT / "drawing_projection.py"),
@@ -165,20 +171,37 @@ def _run_projection(raw_step: bytes, expected_digest: str) -> dict[str, Any]:
                     str(dest),
                 ],
                 timeout=60,
-                check=True,
+                check=False,
                 stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
             )
+            if proc.returncode != 0:
+                logger.warning(
+                    "Drawing projection worker exit=%s req=%s", proc.returncode, req_tag
+                )
+                raise HTTPException(
+                    503, "Drawing projection worker failed unexpectedly. Retry shortly."
+                )
+            if not dest.is_file():
+                logger.warning("Drawing projection missing output req=%s", req_tag)
+                raise HTTPException(
+                    503, "Drawing projection produced no output. Retry shortly."
+                )
             data = json.loads(dest.read_text(encoding="utf-8"))
             if "error" in data:
                 raise HTTPException(422, data["error"])
             return data
     except subprocess.TimeoutExpired:
+        logger.warning("Drawing projection timeout req=%s", req_tag)
         raise HTTPException(408, "Drawing projection exceeded 60 seconds.")
     except HTTPException:
         raise
-    except (subprocess.SubprocessError, OSError, ValueError):
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        logger.warning(
+            "Drawing projection error=%s req=%s", type(exc).__name__, req_tag
+        )
         raise HTTPException(
-            422, "Could not project approved STEP geometry for drawing."
+            503, "Drawing projection worker unavailable. Retry shortly."
         )
     finally:
         _projection_lock.release()
@@ -700,6 +723,21 @@ def _extract_rendered_dxf_fields(raw_text: str) -> tuple[dict[str, Any], list[st
         )
         if is_xref:
             security_flags.append(f"External XREF block '{block.name}' rejected.")
+        for ent in block:
+            etype = ent.dxftype()
+            if etype in FORBIDDEN_DXF_ENTITIES:
+                security_flags.append(
+                    f"Unsupported entity '{etype}' inside block '{block.name}' rejected."
+                )
+    for layout in doc.layouts:
+        if layout.name == doc.modelspace().name:
+            continue
+        for ent in layout:
+            etype = ent.dxftype()
+            if etype in FORBIDDEN_DXF_ENTITIES:
+                security_flags.append(
+                    f"Unsupported entity '{etype}' on layout '{layout.name}' rejected."
+                )
     for obj in doc.objects:
         if obj.dxftype() in FORBIDDEN_DXF_ENTITIES:
             security_flags.append(
@@ -743,6 +781,12 @@ def _extract_rendered_dxf_fields(raw_text: str) -> tuple[dict[str, Any], list[st
             rendered_texts.append(
                 (layer, str(ent.dxf.handle), str(ent.dxf.text or "").strip())
             )
+        elif etype == "INSERT":
+            for att in getattr(ent, "attribs", ()):
+                att_layer = str(getattr(att.dxf, "layer", layer) or layer)
+                rendered_texts.append(
+                    (att_layer, str(att.dxf.handle), str(att.dxf.text or "").strip())
+                )
         elif etype == "DIMENSION":
             dim_txt = str(getattr(ent.dxf, "text", "") or "").strip()
             rendered_texts.append((layer, str(ent.dxf.handle), dim_txt))

@@ -2,14 +2,17 @@
 
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from ipaddress import ip_address
+from uuid import uuid4
 
 import access
 import ai_service
 import alternatives
 import bom
 import bundles
+import cad
 import components
 import dashboard
 import demo
@@ -65,28 +68,55 @@ def create_app(mode="protected", url=None):
         hosts.append(os.environ["MECHDEX_HOST"])
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
+    req_id_pattern = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+
     @api.middleware("http")
     async def boundary(request, call_next):
-        if (local or request.url.scheme != "https") and (
-            not loopback(request)
-            or request.url.hostname not in ("localhost", "127.0.0.1")
-        ):
-            return JSONResponse({"detail": "Loopback or HTTPS required"}, 403)
-        origin = request.headers.get("origin")
-        if (
-            request.method not in ("GET", "HEAD", "OPTIONS")
-            and origin is not None
-            and origin != str(request.base_url).rstrip("/")
-        ):
-            return JSONResponse({"detail": "Invalid origin"}, 403)
-        response = await call_next(request)
-        response.headers.setdefault("Cache-Control", "no-store")
-        return response
+        incoming_id = request.headers.get("x-request-id", "")
+        request_id = (
+            incoming_id if req_id_pattern.fullmatch(incoming_id) else uuid4().hex
+        )
+        request.state.request_id = request_id
+        rid_token = cad.request_id_var.set(request_id)
+        try:
+            if (local or request.url.scheme != "https") and (
+                not loopback(request)
+                or request.url.hostname not in ("localhost", "127.0.0.1")
+            ):
+                return JSONResponse(
+                    {"detail": "Loopback or HTTPS required"},
+                    403,
+                    headers={"X-Request-ID": request_id},
+                )
+            origin = request.headers.get("origin")
+            if (
+                request.method not in ("GET", "HEAD", "OPTIONS")
+                and origin is not None
+                and origin != str(request.base_url).rstrip("/")
+            ):
+                return JSONResponse(
+                    {"detail": "Invalid origin"},
+                    403,
+                    headers={"X-Request-ID": request_id},
+                )
+            response = await call_next(request)
+            response.headers.setdefault("Cache-Control", "no-store")
+            response.headers["X-Request-ID"] = request_id
+            return response
+        finally:
+            cad.request_id_var.reset(rid_token)
 
     @api.exception_handler(store.psycopg.Error)
     async def storage_error(request, exc):
-        logging.getLogger(__name__).error("PostgreSQL failure %s", type(exc).__name__)
-        return JSONResponse({"detail": "Storage unavailable"}, 503)
+        req_id = getattr(request.state, "request_id", "-")
+        logging.getLogger(__name__).error(
+            "PostgreSQL failure %s req=%s", type(exc).__name__, req_id
+        )
+        return JSONResponse(
+            {"detail": "Storage unavailable"},
+            503,
+            headers={"X-Request-ID": req_id},
+        )
 
     @api.exception_handler(LookupError)
     async def missing(request, exc):

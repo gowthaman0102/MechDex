@@ -273,7 +273,7 @@ def dashboard(
     baseline: UUID | None = None,
 ):
     with transaction(request) as (db, actor):
-        membership(db, actor, project, exclusive=True)
+        membership(db, actor, project)
         count = db.execute(
             """SELECT count(distinct m.id) models,count(r.id) revisions FROM models m LEFT JOIN revisions r ON r.model_id=m.id WHERE m.project_id=%s""",
             (project,),

@@ -186,7 +186,11 @@ def source(request: Request, key: UUID):
         return Response(
             bytes(row["source_step"]),
             media_type="application/octet-stream",
-            headers={"Content-Disposition": f'attachment; filename="{key}.step"'},
+            headers={
+                "Content-Disposition": f'attachment; filename="{key}.step"',
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "private, no-store",
+            },
         )
 
 
@@ -199,6 +203,8 @@ def evidence(
         response.headers["Content-Disposition"] = (
             f'attachment; filename="MechDex-{key}.json"'
         )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "private, no-store"
         data = store.load(db, key, False, run_id)
         audit(db, actor, "evidence.export", project, data["run_id"])
         return data
