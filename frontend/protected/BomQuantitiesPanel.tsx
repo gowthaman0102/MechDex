@@ -289,7 +289,12 @@ export const BomQuantitiesPanel = memo(function BomQuantitiesPanel({
             )}
           </div>
 
-          <div className="g04TableWrap">
+          <div
+            className="g04TableWrap"
+            role="region"
+            aria-label="Bill of materials table"
+            tabIndex={0}
+          >
             <table>
               <thead>
                 <tr>

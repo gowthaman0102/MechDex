@@ -33,6 +33,7 @@ function release(group: T.Object3D) {
   });
   group.clear();
 }
+let lastAspect = 0;
 export const views = {
   Isometric: [1, -1, 0.8],
   Front: [0, -1, 0],
@@ -60,16 +61,18 @@ export function mount(
   const scene = new T.Scene(),
     helpers = new T.Group(),
     eye = new T.PerspectiveCamera(38);
-  scene.background = new T.Color(0xe7eef4);
+  scene.background = new T.Color(0xedf2f7);
   eye.up.set(0, 0, 1);
   const controls = new OrbitControls(eye, canvas);
   const meshes = new Map<
     string,
     T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
   >();
-  const light = new T.DirectionalLight(0xffffff, 2.1);
+  const light = new T.DirectionalLight(0xffffff, 2.0);
   light.position.set(3, -4, 6);
-  scene.add(helpers, light, new T.HemisphereLight(0xffffff, 0xbcc7d3, 1.9));
+  const rim = new T.DirectionalLight(0xdce8f5, 0.75);
+  rim.position.set(-4, 4, 2);
+  scene.add(helpers, light, rim, new T.HemisphereLight(0xffffff, 0xb8c6d4, 1.8));
   const bounds = new T.Box3();
   let first = true,
     disposed = false,
@@ -141,6 +144,7 @@ export function mount(
     camera.key = key;
     camera.position = eye.position.toArray();
     camera.target = controls.target.toArray();
+    lastAspect = eye.aspect;
     canvas.dataset.camera = JSON.stringify([camera.position, camera.target]);
     canvas.dataset.buffers = String(renderer.info.memory.geometries);
   }
@@ -332,10 +336,22 @@ export function mount(
         g,
         new T.MeshStandardMaterial({
           side: T.DoubleSide,
-          roughness: 0.8,
+          roughness: 0.76,
+          metalness: 0.04,
           flatShading: true,
         })
       );
+      const crease = new T.LineSegments(
+        new T.EdgesGeometry(g, 20),
+        new T.LineBasicMaterial({
+          color: 0x425b70,
+          transparent: true,
+          opacity: 0.34,
+          depthWrite: false,
+        })
+      );
+      crease.userData.crease = true;
+      mesh.add(crease);
       mesh.name = p.id;
       scene.add(mesh);
       meshes.set(p.id, mesh);
@@ -345,12 +361,16 @@ export function mount(
       bounds.min.toArray(),
       bounds.max.toArray(),
     ]);
-    const saved =
-      camera.key === key && camera.position && camera.target
-        ? [camera.position, camera.target]
-        : undefined;
     eye.position.set(1, -1, 1);
     resize();
+    const saved =
+      camera.key === key &&
+      camera.position &&
+      camera.target &&
+      lastAspect > 0 &&
+      Math.abs(lastAspect / eye.aspect - 1) <= 0.25
+        ? [camera.position, camera.target]
+        : undefined;
     if (saved) {
       first = false;
       eye.position.copy(vector(saved[0]));
@@ -450,6 +470,14 @@ export function mount(
       m.material.transparent = muted;
       m.material.opacity = muted ? 0.26 : 1;
       m.material.depthWrite = !muted;
+      const crease = m.children.find(
+        (child): child is T.LineSegments =>
+          child instanceof T.LineSegments && !!child.userData.crease
+      );
+      if (crease) {
+        crease.visible = m.visible && i < 0;
+        (crease.material as T.LineBasicMaterial).opacity = muted ? 0.14 : 0.34;
+      }
       if (m.visible && i >= 0) {
         const line = outline(
           m.geometry,

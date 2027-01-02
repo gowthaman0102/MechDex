@@ -191,13 +191,20 @@ export const FindingAdvice = memo(function FindingAdvice({
       <p className="aiScope">
         R{revisionNumber} ·{" "}
         {scope.kind === "static"
+          ? "Selected static pair"
+          : scope.obstacleId
+          ? "Selected path obstacle"
+          : "Selected whole path"}
+        {scope.bundleId ? " · Pinned bundle" : " · Independent run"}
+      </p>
+      <details className="aiScope">
+        <summary>Evidence IDs</summary>
+        {scope.kind === "static"
           ? `Finding ${scope.findingId}`
           : `Path ${scope.resultId}` +
-            (scope.obstacleId
-              ? ` · Obstacle ${scope.obstacleId}`
-              : " · Whole path")}
+            (scope.obstacleId ? ` · Obstacle ${scope.obstacleId}` : "")}
         {scope.bundleId ? ` · Bundle ${scope.bundleId}` : ""}
-      </p>
+      </details>
       <p className="aiMeta">{availability.note}</p>
 
       <div className="tools aiActions">

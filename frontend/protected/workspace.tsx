@@ -27,7 +27,7 @@ import {
   FolderPlus,
   ArrowRight,
 } from "lucide-react";
-import { rate } from "./values";
+import { rate, utc } from "./values";
 import { Upload } from "./upload";
 import { Components, Rules, Measurements } from "./engineering";
 
@@ -579,7 +579,19 @@ function Summary({ c }: { c: Controls }) {
                 <option
                   key={r.id}
                   value={r.id}
-                  label={r.model + " R" + r.number + " · " + r.id}
+                  label={
+                    r.model +
+                    " · R" +
+                    r.number +
+                    (c.rows.some(
+                      (other) =>
+                        other.id !== r.id &&
+                        other.model === r.model &&
+                        other.number === r.number
+                    )
+                      ? " · " + r.id.slice(0, 8)
+                      : "")
+                  }
                 />
               ))}
             </select>
@@ -821,7 +833,19 @@ export function Workspace({
             </div>
             {library}
             <details>
-              <summary>Account details</summary>User UUID · {data.identity.id}
+              <summary>Account details</summary>
+              <div className="copyIdRow">
+                <span className="recordId">User UUID · {data.identity.id}</span>
+                <button
+                  type="button"
+                  className="copyBtn"
+                  onClick={() =>
+                    void navigator.clipboard?.writeText(data.identity.id)
+                  }
+                >
+                  Copy ID
+                </button>
+              </div>
             </details>
           </section>
         ) : (
@@ -918,9 +942,11 @@ export function Workspace({
                 {revisions.map((r) => (
                   <article className="revisionRow" key={r.id}>
                     <a href={link([project, model, r.id])}>
-                      Evaluation history R{r.number}
+                      R{r.number} · {r.filename}
                     </a>{" "}
-                    <time>{r.created}</time>
+                    <time dateTime={r.created} title={r.created}>
+                      {utc(r.created)}
+                    </time>
                     <button
                       onClick={() =>
                         act(async () => {
@@ -940,7 +966,18 @@ export function Workspace({
                     </button>
                     <details>
                       <summary>Technical details</summary>
-                      <span className="recordId">Revision ID · {r.id}</span>
+                      <div className="copyIdRow">
+                        <span className="recordId">Revision ID · {r.id}</span>
+                        <button
+                          type="button"
+                          className="copyBtn"
+                          onClick={() =>
+                            void navigator.clipboard?.writeText(r.id)
+                          }
+                        >
+                          Copy ID
+                        </button>
+                      </div>
                       <span className="recordId">
                         Parent · {r.parent_id ?? "Initial"}
                       </span>

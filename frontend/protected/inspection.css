@@ -29,25 +29,29 @@ main:has(.inspection) {
   display: block;
   width: 100%;
   text-align: left;
-  background: #edf3f6;
-  color: #123148;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  border-color: var(--edge);
 }
 .inspection button[aria-pressed="true"] {
-  box-shadow: inset 5px 0 #0b8cba;
-  background: #cde6f3;
+  box-shadow: inset 4px 0 var(--select-bar);
+  background: var(--select-bg);
+  border-color: var(--select-bar);
+  color: var(--ink);
+  font-weight: 600;
 }
 .inspection canvas {
   display: block;
   width: 100%;
-  height: clamp(17rem, 46vh, 38rem);
-  margin: 0.5rem 0;
+  height: clamp(15rem, 39vh, 30rem);
+  margin: 0.4rem 0;
 }
 .inspection .readout {
-  max-height: 87vh;
+  max-height: 84vh;
   overflow: auto;
 }
 .inspection :focus-visible {
-  outline: 3px solid #ba5815;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .inspection input[type="number"] {
@@ -64,9 +68,9 @@ main:has(.inspection) {
 .inspection .aiAdvisory {
   margin: 0.75rem 0;
   padding: 0.85rem;
-  border: 1px solid #c7d6e2;
-  border-radius: 10px;
-  background: #f8fbfd;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
   overflow-wrap: anywhere;
 }
 .inspection .aiAdvisoryHead {
@@ -79,48 +83,49 @@ main:has(.inspection) {
 .inspection .aiAdvisory h3 {
   margin: 0;
   font-size: 0.95rem;
-  color: #142638;
+  color: var(--ink);
 }
 .inspection .aiAdvisory h4 {
   margin: 0.6rem 0 0.2rem;
   font-size: 0.85rem;
-  color: #142638;
+  color: var(--ink);
 }
 .inspection .aiBadge {
   display: inline-block;
-  padding: 0.15rem 0.5rem;
+  padding: 0.15rem 0.55rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 650;
-  background: #e7f1ff;
-  color: #1159b3;
+  background: var(--tint);
+  color: var(--action);
 }
 .inspection .aiScope,
 .inspection .aiMeta,
 .inspection .aiProvenance,
 .inspection .aiStatus {
   margin: 0.35rem 0;
-  font-size: 0.8rem;
-  color: #425b70;
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 .inspection .aiStale {
   margin: 0.4rem 0;
-  padding: 0.4rem 0.55rem;
-  border-left: 3px solid #955300;
-  background: #fff7eb;
-  color: #6b3c00;
-  font-size: 0.8rem;
+  padding: 0.45rem 0.6rem;
+  border-left: 3px solid var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.82rem;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .inspection .aiSummary {
   margin: 0.45rem 0;
   font-size: 0.9rem;
-  color: #142638;
+  color: var(--ink);
 }
 .inspection .aiAdvisory ul {
   margin: 0.2rem 0 0.35rem 1.15rem;
   padding: 0;
   font-size: 0.85rem;
-  color: #142638;
+  color: var(--ink);
 }
 .inspection .aiActions {
   margin-top: 0.5rem;
@@ -128,14 +133,14 @@ main:has(.inspection) {
 .inspection .aiError {
   margin: 0.4rem 0;
   font-size: 0.85rem;
-  color: #b42332;
+  color: var(--blocked);
 }
 .inspection .aiFallback {
   margin-top: 0.55rem;
   padding: 0.65rem 0.75rem;
-  border: 1px dashed #b4c6d6;
-  border-radius: 8px;
-  background: #ffffff;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
 }
 .inspection .aiFallback h4 {
   margin: 0;
@@ -146,13 +151,13 @@ main:has(.inspection) {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
-  background: #edf2f7;
-  color: #3b5266;
+  background: var(--bg);
+  color: var(--muted);
 }
 .inspection .g03SubPanel {
   margin-top: 0.75rem;
   padding-top: 0.65rem;
-  border-top: 1px dashed #c7d6e2;
+  border-top: 1px dashed var(--edge);
 }
 .inspection .g03ActionList,
 .inspection .g03RelatedList,
@@ -166,13 +171,13 @@ main:has(.inspection) {
 .inspection .g03Action,
 .inspection .g03GroupCard {
   padding: 0.55rem 0.65rem;
-  border: 1px solid #d7e2eb;
-  border-radius: 8px;
-  background: #ffffff;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--paper);
 }
 .inspection .g03ActionSelected {
-  border-color: #0b8cba;
-  background: #eff7fb;
+  border-color: var(--select-bar);
+  background: var(--select-bg);
 }
 .inspection .g03RelatedList li {
   display: flex;
@@ -201,15 +206,15 @@ main:has(.inspection) {
 .inspection .g03TableWrap th,
 .inspection .g03TableWrap td {
   padding: 0.45rem 0.5rem;
-  border-bottom: 1px solid #d7e2eb;
+  border-bottom: 1px solid var(--edge);
   text-align: left;
   vertical-align: top;
 }
 .inspection .g04Panel {
-  border: 1px solid #c5d5dc;
-  border-radius: 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
   padding: 0.9rem;
-  background: #ffffff;
+  background: var(--paper);
   margin-top: 0.75rem;
 }
 .inspection .g04TableWrap {
@@ -223,8 +228,8 @@ main:has(.inspection) {
 }
 .inspection .g04TableWrap th,
 .inspection .g04TableWrap td {
-  border: 1px solid #d7e2eb;
-  padding: 0.4rem;
+  border: 1px solid var(--edge);
+  padding: 0.45rem;
   text-align: left;
   vertical-align: top;
 }
@@ -233,4 +238,100 @@ main:has(.inspection) {
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 0.75rem;
   margin-top: 0.5rem;
+}
+.inspection .verdictCard {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  margin-bottom: 0.65rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.inspection .verdictCard[data-tone="blocked"] {
+  border-left: 4px solid var(--blocked);
+  background: var(--blocked-bg);
+}
+.inspection .verdictCard[data-tone="warn"] {
+  border-left: 4px solid var(--warn);
+  background: var(--warn-bg);
+}
+.inspection .verdictCard[data-tone="clear"] {
+  border-left: 4px solid var(--clear);
+  background: var(--clear-bg);
+}
+.inspection .verdictCard h2,
+.inspection .verdictCard h3 {
+  margin: 0;
+}
+.inspection .metricStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.inspection .metricStrip > div {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.55rem;
+}
+.inspection .metricStrip span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.inspection .metricStrip strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.inspection .verdictCard[data-tone="blocked"] .metricStrip .metricDiff strong {
+  color: var(--blocked);
+}
+.inspection .verdictCard[data-tone="clear"] .metricStrip .metricDiff strong {
+  color: var(--clear);
+}
+.inspection .stageActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.55rem 0;
+}
+.inspection .correctionCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--action);
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+.inspection .correctionCta:hover {
+  background: var(--action-hover);
+  color: #fff;
+}
+.inspection .stageMetaNote {
+  margin: 0.35rem 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.inspection .travelBand {
+  position: absolute;
+  top: 2px;
+  height: 8px;
+  background: #b4233238;
+  border-radius: 999px;
+  pointer-events: none;
+}
+@media (max-width: 420px) {
+  .inspection .metricStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

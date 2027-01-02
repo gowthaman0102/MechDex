@@ -711,6 +711,22 @@ export default function Inspection({
                   {marks.map((t) => (
                     <i key={t} style={{ left: (t / length) * 100 + "%" }} />
                   ))}
+                  {obs?.contact_interval_mm?.length === 2 && (
+                    <span
+                      className="travelBand"
+                      style={{
+                        left: (obs.contact_interval_mm[0] / length) * 100 + "%",
+                        width:
+                          Math.max(
+                            0,
+                            ((obs.contact_interval_mm[1] -
+                              obs.contact_interval_mm[0]) /
+                              length) *
+                              100
+                          ) + "%",
+                      }}
+                    />
+                  )}
                 </span>
                 <input
                   onKeyDown={pause}
@@ -828,24 +844,74 @@ export default function Inspection({
         <section aria-live="polite" className="readout">
           {motion && m && inputs && s && (
             <>
-              <h2>
-                Overall check · {m.kind} · {m.outcome}
-              </h2>
-              {m.reason && (
-                <p role="alert">
-                  {m.reason} {m.retryable ? "Retryable" : ""}
-                </p>
-              )}
+              <div
+                className="verdictCard"
+                data-tone={
+                  m.outcome === "clear"
+                    ? "clear"
+                    : m.outcome === "blocked"
+                    ? "blocked"
+                    : "warn"
+                }
+              >
+                <div className="aiAdvisoryHead">
+                  <h2>
+                    Overall check · {m.kind} · {m.outcome}
+                  </h2>
+                  <span
+                    className="statusPill"
+                    data-tone={
+                      m.outcome === "clear"
+                        ? "clear"
+                        : m.outcome === "blocked"
+                        ? "blocked"
+                        : "warn"
+                    }
+                  >
+                    {m.outcome === "clear"
+                      ? "✓ Clear"
+                      : m.outcome === "blocked"
+                      ? "× Blocked"
+                      : "! Review"}
+                  </span>
+                </div>
+                {m.reason && (
+                  <p role="alert">
+                    {m.reason} {m.retryable ? "Retryable" : ""}
+                  </p>
+                )}
+                {obs && (
+                  <>
+                    <h3 className="verdict" data-state={obs.outcome}>
+                      Selected {obs.role} · {label(obs.obstacle_id)} ·{" "}
+                      {obs.geometric} · {obs.outcome}
+                    </h3>
+                    <div className="metricStrip">
+                      <div>
+                        <span>Start / End gap</span>
+                        <strong>
+                          {obs.start_gap_mm} / {obs.end_gap_mm} mm
+                        </strong>
+                      </div>
+                      <div>
+                        <span>Minimum gap</span>
+                        <strong>{obs.minimum_gap_mm} mm</strong>
+                      </div>
+                      <div className="metricDiff">
+                        <span>Blocked bounds</span>
+                        <strong>
+                          {obs.contact_interval_mm
+                            ? obs.contact_interval_mm.join(" – ") + " mm"
+                            : "None"}
+                        </strong>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
               {obs && (
                 <>
-                  <h3 className="verdict" data-state={obs.outcome}>
-                    Selected {obs.role} · {label(obs.obstacle_id)} ·{" "}
-                    {obs.geometric} · {obs.outcome}
-                  </h3>
-                  <p>
-                    Start {obs.start_gap_mm} mm · End {obs.end_gap_mm} mm
-                  </p>
-                  <p>
+                  <p className="stageMetaNote">
                     Minimum{" "}
                     {measurement(
                       obs.minimum_gap_mm,
@@ -853,18 +919,18 @@ export default function Inspection({
                       resolution?.rule?.minimum_mm
                     )}
                   </p>
-                  <p>
+                  <p className="stageMetaNote">
                     Swept common volume {volume(obs.swept_overlap_mm3)} · not
                     instantaneous
                   </p>
-                  <p>
+                  <p className="stageMetaNote">
                     First contact travel {obs.first_contact_mm ?? "unavailable"}{" "}
                     {obs.first_contact_mm !== null && "mm"} · Bounds{" "}
                     {obs.contact_interval_mm?.join(" – ") ?? "unavailable"}{" "}
                     {obs.contact_interval_mm && "mm"} · {obs.contact_method}
                   </p>
                   {obs.contact_interval_mm && obs.geometric === "clash" && (
-                    <p>
+                    <p className="stageMetaNote">
                       Positive overlap inside contact bounds. Boundaries denote
                       closed occupancy.
                     </p>
@@ -873,7 +939,7 @@ export default function Inspection({
                     <summary>Applied rule &amp; tolerances</summary>
                     {criterion(resolution?.rule)}
                   </details>
-                  <p>
+                  <p className="stageMetaNote">
                     {resolution?.basis} · Permitted interface{" "}
                     {obs.permitted_interface ? "yes" : "no"}
                   </p>
@@ -942,18 +1008,74 @@ export default function Inspection({
           )}
           {f && (
             <>
-              <div className="resultSummary">
-                <h2>{pairVerdict(f)}</h2>
+              <div
+                className="resultSummary verdictCard"
+                data-tone={
+                  f.status === "clear"
+                    ? "clear"
+                    : f.status === "contact" || f.status === "incomplete"
+                    ? "warn"
+                    : "blocked"
+                }
+              >
+                <div className="aiAdvisoryHead">
+                  <h2>{pairVerdict(f)}</h2>
+                  <span
+                    className="statusPill"
+                    data-tone={
+                      f.status === "clear"
+                        ? "clear"
+                        : f.status === "contact" || f.status === "incomplete"
+                        ? "warn"
+                        : "blocked"
+                    }
+                  >
+                    {f.status === "clear"
+                      ? "✓ Clear"
+                      : f.status === "clash"
+                      ? "× Overlap"
+                      : f.status === "clearance"
+                      ? "× Shortfall"
+                      : "! Review"}
+                  </span>
+                </div>
                 <strong>
                   {label(f.left_id)} · {label(f.right_id)}
                 </strong>
-                <p>
-                  Measured {f.gap} mm
-                  {f.evaluation?.rule
-                    ? " · Required " + f.evaluation.rule.minimum_mm + " mm"
-                    : " · Requirement unavailable"}
-                </p>
-                <p>
+                <div className="metricStrip">
+                  <div>
+                    <span>Measured</span>
+                    <strong>{f.gap} mm</strong>
+                  </div>
+                  <div>
+                    <span>Required</span>
+                    <strong>
+                      {f.evaluation?.rule
+                        ? f.evaluation.rule.minimum_mm + " mm"
+                        : "Unavailable"}
+                    </strong>
+                  </div>
+                  <div className="metricDiff">
+                    <span>Difference</span>
+                    <strong>
+                      {f.deficit != null && f.deficit > 0
+                        ? "−" + f.deficit + " mm"
+                        : f.evaluation?.rule &&
+                          f.gap > f.evaluation.rule.minimum_mm
+                        ? "+" +
+                          Number(
+                            (f.gap - f.evaluation.rule.minimum_mm).toPrecision(
+                              12
+                            )
+                          ) +
+                          " mm"
+                        : f.evaluation?.rule
+                        ? "0 mm"
+                        : "Unavailable"}
+                    </strong>
+                  </div>
+                </div>
+                <p className="stageMetaNote">
                   This pair only · {r.unchecked.length} unchecked ·{" "}
                   {f.evaluation?.outcome ?? "Outcome unavailable"} ·{" "}
                   {f.severity} severity
@@ -1014,9 +1136,14 @@ export default function Inspection({
             />
           )}
           {c.write && (
-            <a className="editDesign" href={link(ids.slice(0, 2))}>
-              Upload a correction
-            </a>
+            <div className="stageActionRow">
+              <a
+                className="editDesign correctionCta"
+                href={link(ids.slice(0, 2))}
+              >
+                Upload a correction
+              </a>
+            </div>
           )}
 
           {(obs || f || active.length > 0) && (

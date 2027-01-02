@@ -246,7 +246,12 @@ export const WorklistPanel = memo(function WorklistPanel({
             </div>
           )}
 
-          <div className="g03TableWrap">
+          <div
+            className="g03TableWrap"
+            role="region"
+            aria-label="Correction priorities table"
+            tabIndex={0}
+          >
             <table>
               <thead>
                 <tr>

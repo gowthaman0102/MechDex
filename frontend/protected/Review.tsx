@@ -61,9 +61,18 @@ function identityOf(a: HTMLAnchorElement) {
 }
 const mm = (n?: number | null) => (n == null ? "Unavailable" : n + " mm");
 const ids = (s: Evidence) => [s.project_id, s.model_id, s.id, s.run_id];
-function Open({ href, children }: { href: string; children: ReactNode }) {
+function Open({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <a
+      className={className}
       href={href}
       onClick={(e) => {
         if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
@@ -287,7 +296,8 @@ function Compare({ c, r, b, data: d }: Props) {
   function option(t: Choice) {
     return (
       <option key={t.id} value={t.id}>
-        R{t.number} · {t.bundle ? "Bundle" : "Static"} {t.id} · {utc(t.time)}
+        R{t.number} · {t.bundle ? "Bundle" : "Static"} {t.id.slice(0, 8)} ·{" "}
+        {utc(t.time)}
       </option>
     );
   }
@@ -432,44 +442,57 @@ function Compare({ c, r, b, data: d }: Props) {
     <section className="comparison">
       <h2 tabIndex={-1}>Compare evaluations</h2>
       <div role="status" className="returnNote" />
-      <label>
-        Target evaluation
-        <select
-          aria-label="Target evaluation"
-          value={target.id}
-          onChange={(e) => {
-            set(choices.find((t) => t.id === e.target.value)!);
-            choose("");
-          }}
-        >
-          {choices.map(option)}
-        </select>
-      </label>
-      <label>
-        Baseline evaluation
-        <select
-          aria-label="Baseline evaluation"
-          value={base}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">No comparison</option>
-          {category.map(option)}
-        </select>
-      </label>
+      <div className="reviewCompareSelectors">
+        <label>
+          Target evaluation
+          <select
+            aria-label="Target evaluation"
+            value={target.id}
+            onChange={(e) => {
+              set(choices.find((t) => t.id === e.target.value)!);
+              choose("");
+            }}
+          >
+            {choices.map(option)}
+          </select>
+        </label>
+        <label>
+          Baseline evaluation
+          <select
+            aria-label="Baseline evaluation"
+            value={base}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">No comparison</option>
+            {category.map(option)}
+          </select>
+        </label>
+      </div>
       {!category.length && <p>No earlier evaluation of this type.</p>}
-      {[target, choices.find((v) => v.id === base)].map(
-        (t) =>
-          t && (
-            <p key={t.id}>
-              R{t.number} {t.key} · parent{" "}
-              {c.rows.find((z) => z.id === t.key)?.parent_id ?? "initial"} ·{" "}
-              {time(t.time)} · run {t.run} ·{" "}
-              {t.bundle ? "bundle " + t.bundle : "static only"} · configuration{" "}
-              {t.configuration ?? "unavailable"}
-            </p>
-          )
-      )}
-      <a href={go(target, base)}>Open selected scope</a>
+      <div className="g03Controls">
+        <a className="secondaryLink" href={go(target, base)}>
+          Open selected scope
+        </a>
+        <span className="g03MetaText">
+          {target.bundle ? "Bundle comparison" : "Static comparison"} ·{" "}
+          {category.length} earlier option{category.length === 1 ? "" : "s"}
+        </span>
+      </div>
+      <details className="recordReferences">
+        <summary>Selected scope IDs &amp; configuration</summary>
+        {[target, choices.find((v) => v.id === base)].map(
+          (t) =>
+            t && (
+              <p key={t.id}>
+                R{t.number} {t.key} · parent{" "}
+                {c.rows.find((z) => z.id === t.key)?.parent_id ?? "initial"} ·{" "}
+                {time(t.time)} · run {t.run} ·{" "}
+                {t.bundle ? "bundle " + t.bundle : "static only"} ·
+                configuration {t.configuration ?? "unavailable"}
+              </p>
+            )
+        )}
+      </details>
       {(target.id !== selected.id || base !== route.base) && (
         <p role="status">
           Selection not applied. Decisions and exports still refer to the open
@@ -943,7 +966,7 @@ function Audit({ c, data: d }: Props) {
             </p>
           ))}
       </section>
-      <section className="audit">
+      <section className="audit" id="review-audit">
         <h2>Project audit · chronological</h2>
         <p>
           Page {page + 1} · {d.events.length} retrieved events
@@ -963,9 +986,12 @@ function Audit({ c, data: d }: Props) {
             a = d.designations.find((v) => v.id === e.subject);
           return (
             <article data-event={e.id} key={e.id}>
-              {e.id} · {time(e.occurred)} · {e.action}
-              <p>
-                Actor {e.actor ?? "unavailable"} · subject{" "}
+              <strong>{e.action}</strong> ·{" "}
+              <time dateTime={e.occurred} title={e.occurred}>
+                {utc(e.occurred)}
+              </time>
+              <p className="g03MetaText">
+                Event #{e.id} · Actor {e.actor ?? "unavailable"} · subject{" "}
                 {e.subject ?? "unavailable"} {e.role}{" "}
                 {e.minimum_mm != null && mm(e.minimum_mm)}
               </p>
@@ -1019,44 +1045,124 @@ export default function Review(props: Props) {
   return (
     <div className="review grid gap-4">
       <section>
-        <h1>Engineering review</h1>
-        <a href={link(c.ids, b?.id)}>Return to workspace</a>
-        {identity(scope)}
-        {b ? (
-          <p>
-            {checks.length} checks · {scope.s.pairs.length} static pairs ·{" "}
-            {b.snapshot.motions.reduce((n, m) => n + m.obstacles.length, 0)}{" "}
-            obstacle rows ·{" "}
-            {n
-              ? passed + " of " + n + " passed"
-              : "No pass or fail results yet"}{" "}
-            ·{" "}
-            {n === checks.length && n
-              ? "all checks have a pass or fail result"
-              : "incomplete or review required"}
-          </p>
-        ) : (
-          <p>
-            Static evaluation only. Choose a validation bundle for decisions and
-            reports.
-          </p>
-        )}
+        <div className="reviewHeaderTop">
+          <div>
+            <h1>Engineering review</h1>
+            <p className="reviewHeaderSub">
+              {scope.s.project} / {scope.s.model} · R{scope.s.number} ·{" "}
+              {scope.s.filename}
+            </p>
+          </div>
+          <div className="reviewHeaderActions">
+            <Open className="primaryLink" href={inspect(ids(scope.s), b?.id)}>
+              Inspect in 3D
+            </Open>
+            <a className="secondaryLink" href={link(c.ids, b?.id)}>
+              Return to workspace
+            </a>
+          </div>
+        </div>
+        <div className="reviewMetaStrip">
+          {b ? (
+            <>
+              <span
+                className="statusPill"
+                data-tone={
+                  n === checks.length && n && passed === n
+                    ? "clear"
+                    : checks.some((x) => x.state === "failed")
+                    ? "blocked"
+                    : "warn"
+                }
+              >
+                {n === checks.length && n && passed === n
+                  ? "✓ All checks passed"
+                  : checks.some((x) => x.state === "failed")
+                  ? "× Failed checks"
+                  : "! Review required"}
+              </span>
+              <span className="g03MetaText">
+                {checks.length} checks · {scope.s.pairs.length} static pairs ·{" "}
+                {b.snapshot.motions.reduce((sum, m) => sum + m.obstacles.length, 0)}{" "}
+                obstacle rows ·{" "}
+                {n
+                  ? passed + " of " + n + " passed"
+                  : "No pass or fail results yet"}{" "}
+                ·{" "}
+                {n === checks.length && n
+                  ? "all checks have a pass or fail result"
+                  : "incomplete or review required"}
+              </span>
+            </>
+          ) : (
+            <span className="g03MetaText">
+              Static evaluation only. Choose a validation bundle for decisions
+              and reports.
+            </span>
+          )}
+        </div>
+        <details className="recordReferences">
+          <summary>Technical record &amp; provenance</summary>
+          {identity(scope)}
+        </details>
+        <nav className="reviewJumpNav" aria-label="Review sections">
+          {(
+            [
+              ["Compare", "review-compare"],
+              ["Intelligence", "review-intel"],
+              ...(b
+                ? ([
+                    ["Decision", "review-decision"],
+                    ["Reports", "review-exports"],
+                  ] as const)
+                : []),
+              ["Drawings & checks", "review-drawings"],
+              ["BOM & materials", "review-bom"],
+              ["Alternatives", "review-alternatives"],
+            ] as const
+          ).map(([label, targetId]) => (
+            <button
+              key={targetId}
+              type="button"
+              onClick={() => {
+                const el = document.getElementById(targetId);
+                if (!el) return;
+                el.scrollIntoView({ behavior: "auto", block: "start" });
+                const h = el.querySelector<HTMLElement>("h2, h3");
+                if (h) {
+                  h.tabIndex = -1;
+                  h.focus({ preventScroll: true });
+                }
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       </section>
-      <Compare {...props} />
-      <ReviewIntelligencePanel
-        c={c}
-        projectId={r.project_id}
-        targetRevisionId={r.id}
-        targetRunId={b?.run_id ?? r.run_id}
-        targetBundleId={b?.id}
-        priorBundle={d.prior}
-        previousRevision={d.previous}
-      />
+      <div id="review-compare">
+        <Compare {...props} />
+      </div>
+      <div id="review-intel">
+        <ReviewIntelligencePanel
+          c={c}
+          projectId={r.project_id}
+          targetRevisionId={r.id}
+          targetRunId={b?.run_id ?? r.run_id}
+          targetBundleId={b?.id}
+          priorBundle={d.prior}
+          previousRevision={d.previous}
+        />
+      </div>
       {b && (
         <>
-          <Decision {...props} b={b} />
+          <div id="review-decision">
+            <Decision {...props} b={b} />
+          </div>
           <History events={d.decisions} />
-          <Exports {...props} b={b} />
+          <div id="review-exports">
+            <Exports {...props} b={b} />
+          </div>
         </>
       )}
       <section className="frozen">
@@ -1099,23 +1205,29 @@ export default function Review(props: Props) {
         </a>
       </section>
       <Audit {...props} />
-      <ReviewDrawingPanel
-        c={c}
-        r={r}
-        b={b}
-        approvedHead={
-          !!b &&
-          current(b, c.status) &&
-          d.decisions.at(-1)?.decision === "approve"
-        }
-      />
-      <BomQuantitiesPanel
-        c={c}
-        projectId={r.project_id}
-        revisionId={r.id}
-        inspectBaseHref={inspect(c.ids, b?.id ?? "")}
-      />
-      <AlternativesPanel c={c} projectId={r.project_id} revisionId={r.id} />
+      <div id="review-drawings">
+        <ReviewDrawingPanel
+          c={c}
+          r={r}
+          b={b}
+          approvedHead={
+            !!b &&
+            current(b, c.status) &&
+            d.decisions.at(-1)?.decision === "approve"
+          }
+        />
+      </div>
+      <div id="review-bom">
+        <BomQuantitiesPanel
+          c={c}
+          projectId={r.project_id}
+          revisionId={r.id}
+          inspectBaseHref={inspect(c.ids, b?.id ?? "")}
+        />
+      </div>
+      <div id="review-alternatives">
+        <AlternativesPanel c={c} projectId={r.project_id} revisionId={r.id} />
+      </div>
     </div>
   );
 }

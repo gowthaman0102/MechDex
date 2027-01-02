@@ -151,7 +151,7 @@ em {
   font-style: normal;
 }
 :focus-visible {
-  outline: 3px solid #ce6700;
+  outline: 3px solid var(--focus, #1159b3);
   outline-offset: 3px;
 }
 .skip {

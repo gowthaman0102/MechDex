@@ -4,7 +4,14 @@ import { Problem } from "./api";
 import { inspect } from "./routes";
 import { FileBox, UploadCloud, X } from "lucide-react";
 import { dragState, possibleReceipt, uploadError } from "./core";
+import { link } from "./routes";
 import type { RevisionHeader } from "./wire";
+function formatFileSize(bytes: number) {
+  if (bytes < 1000) return `${bytes} bytes`;
+  if (bytes < 1_000_000)
+    return `${(bytes / 1000).toFixed(1)} KB (${bytes} bytes)`;
+  return `${(bytes / 1_000_000).toFixed(2)} MB (${bytes} bytes)`;
+}
 export function Upload({
   notice,
   c,
@@ -187,12 +194,17 @@ export function Upload({
             </select>
           </label>
         )}
-        {parent && (
-          <p className="parentChoice">
-            Selected parent · R{revisions.find((r) => r.id === parent)?.number}
-            <span className="recordId">{parent}</span>
-          </p>
-        )}
+        {parent && (() => {
+          const parentRev = revisions.find((r) => r.id === parent);
+          return (
+            <p className="parentChoice">
+              Selected parent · R{parentRev?.number}
+              {parentRev ? ` · ${parentRev.filename}` : ""} ·{" "}
+              <a href={link([project, c.model, parent])}>Open parent revision</a>
+              <span className="recordId">{parent}</span>
+            </p>
+          );
+        })()}
         <div
           className="dropZone"
           data-selected={!!file}
@@ -259,7 +271,7 @@ export function Upload({
             <div className="chosen">
               <FileBox aria-hidden size={20} />
               <span>
-                {file.name} · {file.size} bytes
+                {file.name} · {formatFileSize(file.size)}
               </span>
               {!pending && (
                 <button

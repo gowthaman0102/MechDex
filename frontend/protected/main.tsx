@@ -29,7 +29,16 @@ import "./workspace.css";
 import "./design.css";
 import "./journey.css";
 
-type Item = { name: string; href: string; detail?: string };
+type Item = {
+  name: string;
+  href: string;
+  detail?: string;
+  statusText?: string;
+  statusTone?: "clear" | "warn" | "blocked" | "info" | "neutral";
+  revText?: string;
+  timestamp?: string;
+  actionText?: string;
+};
 type View = {
   loadedModels?: import("./wire").Model[];
   loadedCatalog?: import("./wire").Catalog;
@@ -80,6 +89,7 @@ function routeLink(r: import("./wire").Revision, b?: import("./wire").Bundle) {
 }
 function paint(next: View) {
   view = next;
+  document.title = next.title ? `MechDex · ${next.title}` : "MechDex";
   flushSync(() => root.render(<App />));
 }
 function lock() {
@@ -150,7 +160,9 @@ async function lookup(
       loadedModels: models,
       loadedCatalog: catalog,
       title: m.name,
-      note: revisions.length ? "Revisions" : "No revisions for this model.",
+      note: revisions.length
+        ? "Open a saved revision or upload a correction below."
+        : "No revisions yet. Upload a STEP assembly to start validation.",
       items: revisions.map((r) =>
         child("R" + r.number + " · " + r.filename, r.id, r.id)
       ),
@@ -337,7 +349,56 @@ async function restore(keep = false, notice = "") {
             !route.ids[1] ? (
               <>
                 {!selected && <p className="projectIntro">{data.note}</p>}
-                <Library models={!!selected} items={data.items ?? []} />
+                <Library
+                  models={!!selected}
+                  items={(data.items ?? []).map((item) => {
+                    if (!selected) return item;
+                    const modelId = item.detail ?? "";
+                    const revs = context.rows
+                      .filter((r) => r.model_id === modelId)
+                      .sort((a, b) => b.number - a.number);
+                    const latest = revs[0];
+                    const sel = context.dashboard?.selections.find(
+                      (s) => s.model_id === modelId
+                    );
+                    const statusText = !latest
+                      ? "No versions"
+                      : sel?.stale
+                      ? "Needs recheck"
+                      : sel?.review === "approve"
+                      ? "Approved"
+                      : sel?.review === "reject"
+                      ? "Rejected"
+                      : sel?.review === "request_changes"
+                      ? "Changes requested"
+                      : "Pending review";
+                    const statusTone: Item["statusTone"] = !latest
+                      ? "neutral"
+                      : sel?.stale
+                      ? "warn"
+                      : sel?.review === "approve"
+                      ? "clear"
+                      : sel?.review === "reject"
+                      ? "blocked"
+                      : sel?.review === "request_changes"
+                      ? "warn"
+                      : "info";
+                    return {
+                      ...item,
+                      statusText,
+                      statusTone,
+                      revText: latest
+                        ? `R${latest.number} · ${latest.filename}`
+                        : undefined,
+                      timestamp: latest?.created,
+                      actionText: latest
+                        ? `Open R${latest.number}`
+                        : context.write
+                        ? "Upload STEP"
+                        : "Open model",
+                    };
+                  })}
+                />
               </>
             ) : null
           }
@@ -485,6 +546,10 @@ function SignIn() {
       <button aria-label="Sign in">
         Sign in <ArrowRight aria-hidden size={18} />
       </button>
+      <p className="authNote">
+        Accounts are managed by your workspace operator. Contact your
+        administrator if you need access or a password reset.
+      </p>
     </form>
   );
 }
@@ -597,7 +662,34 @@ function Library({
           <span>
             {i.name}
             <em>
-              {models ? "Open model" : <span>{i.detail}</span>}
+              {models ? (
+                <span className="itemMetaRow">
+                  {i.statusText && (
+                    <span
+                      className="statusPill"
+                      data-tone={i.statusTone ?? "neutral"}
+                    >
+                      {i.statusTone === "clear"
+                        ? "✓ "
+                        : i.statusTone === "blocked"
+                        ? "× "
+                        : i.statusTone === "warn"
+                        ? "! "
+                        : ""}
+                      {i.statusText}
+                    </span>
+                  )}
+                  {i.revText && <span>{i.revText}</span>}
+                  {i.timestamp && (
+                    <time dateTime={i.timestamp} title={i.timestamp}>
+                      {i.timestamp.slice(0, 10)}
+                    </time>
+                  )}
+                  {!i.statusText && "Open model"}
+                </span>
+              ) : (
+                <span>{i.detail}</span>
+              )}
               {(!selected || models) &&
                 (i.name.length > 48 ||
                   items.some(
@@ -605,6 +697,9 @@ function Library({
                   )) && <> · {i.href.split("/").at(-1)}</>}
             </em>
           </span>
+          {models && i.actionText && (
+            <small className="itemAction">{i.actionText}</small>
+          )}
           <ChevronRight aria-hidden />
         </a>
       ))}

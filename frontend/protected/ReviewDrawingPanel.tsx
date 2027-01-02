@@ -368,7 +368,7 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
           {canExport ? (
             <>
               {b && approvedHead ? (
-                <div className="g03Controls">
+                <div className="g04FormStack">
                   <label>
                     Sheet note (optional)
                     <input
@@ -430,12 +430,15 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
         <div className="g04Card">
           <h3>Check DXF drawing against R{r.number}</h3>
           <p className="g03MetaText">
-            Inspects rendered DXF entities (`TEXT`, `LWPOLYLINE`, view labels,
-            CAD extents, findings) up to 2 MB. PDF/DWG, XREFs, images, and
-            unconfigured tolerances remain unsupported/unknown.
+            Inspects rendered DXF entities (TEXT, LWPOLYLINE, view labels, CAD
+            extents, findings) up to 2 MB. PDF/DWG, XREFs, images, and
+            unconfigured tolerances remain unsupported or unknown.
           </p>
           {canExport ? (
-            <form onSubmit={(e) => void handleCheckUpload(e)}>
+            <form
+              className="g04FormStack"
+              onSubmit={(e) => void handleCheckUpload(e)}
+            >
               <label>
                 Drawing file (.dxf up to 2 MB)
                 <input
@@ -445,28 +448,26 @@ export const ReviewDrawingPanel = memo(function ReviewDrawingPanel({
                   aria-label="Drawing file"
                 />
               </label>
-              <div className="g03Controls">
-                <label>
-                  Configured general tolerance mm (optional)
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    max="100"
-                    value={tolInput}
-                    onChange={(e) => setTolInput(e.target.value)}
-                    placeholder="Leave blank = unknown"
-                  />
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={weldReq}
-                    onChange={(e) => setWeldReq(e.target.checked)}
-                  />{" "}
-                  Require weld spec check
-                </label>
-              </div>
+              <label>
+                Configured general tolerance mm (optional)
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  max="100"
+                  value={tolInput}
+                  onChange={(e) => setTolInput(e.target.value)}
+                  placeholder="Leave blank = unknown"
+                />
+              </label>
+              <label className="g04CheckRow">
+                <input
+                  type="checkbox"
+                  checked={weldReq}
+                  onChange={(e) => setWeldReq(e.target.checked)}
+                />{" "}
+                Require weld spec check
+              </label>
               <button type="submit" disabled={busy}>
                 Check uploaded drawing
               </button>
