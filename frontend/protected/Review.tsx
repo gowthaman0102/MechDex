@@ -1,12 +1,13 @@
 import {
+  checkKindLabel,
   countLabel,
   resultAge,
   reviewStatusLabel,
   reviewSummaryText,
 } from "./designScope";
 import { Precision } from "./Precision";
-import { volume } from "./values";
-import { utc } from "./values";
+import { gapSummaryMm, intervalMm, lengthMm, utc, volume } from "./values";
+import { criteriaChangeLabel, pathRouteChangeLabel } from "./recommendLogic";
 import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import type { Controls } from "./workspace";
 import type {
@@ -27,7 +28,7 @@ import {
   earlier,
   labels,
   signed,
-  comparisonMargin,
+  comparisonMarginDisplay,
   validReason,
   type Choice,
 } from "./reviewCore";
@@ -105,7 +106,7 @@ function Open({
 function GapSummary({ scope: { s }, f }: { scope: Scope; f?: Finding }) {
   if (!f) return <>Unavailable</>;
   const rule = f.evaluation?.rule;
-  const balance = comparisonMargin(f.gap, rule?.minimum_mm, f.deficit);
+  const balance = comparisonMarginDisplay(f.gap, rule?.minimum_mm, f.deficit);
   return (
     <div
       className="gapValue"
@@ -115,14 +116,14 @@ function GapSummary({ scope: { s }, f }: { scope: Scope; f?: Finding }) {
         ) || undefined
       }
     >
-      <strong>{mm(f.gap)}</strong>
+      <strong>{gapSummaryMm(f.gap)}</strong>
       <span>
         R{s.number} · {f.status}
       </span>
       {rule && (
         <>
           <span>
-            Min. {mm(rule.minimum_mm)} · v{rule.version}
+            Min. {lengthMm(rule.minimum_mm)} · v{rule.version}
           </span>
           {balance && <span className={balance.kind}>{balance.text}</span>}
         </>
@@ -143,15 +144,15 @@ function FindingView({ scope, f }: { scope: Scope; f?: Finding }) {
         {f.evaluation?.outcome}
       </p>
       <p>
-        Gap {mm(f.gap)} · deficit {mm(f.deficit)} · common volume{" "}
+        Gap {lengthMm(f.gap)} · deficit {lengthMm(f.deficit)} · common volume{" "}
         {volume(f.overlap)}
       </p>
       <Precision label="common volume" value={f.overlap} />
       {rule ? (
         <p>
-          Minimum {mm(rule.minimum_mm)}{" "}
+          Minimum {lengthMm(rule.minimum_mm)}{" "}
           {f.gap > rule.minimum_mm &&
-            "· spare " + (f.gap - rule.minimum_mm) + " mm (derived)"}{" "}
+            "· spare " + lengthMm(f.gap - rule.minimum_mm) + " (derived)"}{" "}
           · {rule.reference} · v{rule.version} · tolerance{" "}
           <span className="toleranceValue">{mm(rule.tolerance_mm)}</span>
         </p>
@@ -172,7 +173,9 @@ function FindingView({ scope, f }: { scope: Scope; f?: Finding }) {
         </p>
       ))}
       <details className="identities">
-        <summary>Identifiers</summary>
+        <summary>Identifiers &amp; exact values</summary>
+        <p>Exact gap · {f.gap} mm</p>
+        {f.deficit != null && <p>Exact deficit · {f.deficit} mm</p>}
         <p>Finding · {f.id}</p>
         <p>Run · {s.run_id}</p>
         <p>Occurrence A · {f.left_id}</p>
@@ -212,17 +215,18 @@ function Motion({ scope, m }: { scope: Scope; m?: PathEvidence }) {
               Inspect {o.role} {o.obstacle_id}
             </Open>
             <p>
-              {o.outcome} · {o.geometric} · start {mm(o.start_gap_mm)} · end{" "}
-              {mm(o.end_gap_mm)}
+              {o.outcome} · {o.geometric} · start {lengthMm(o.start_gap_mm)} ·
+              end {lengthMm(o.end_gap_mm)}
             </p>
             <p>
-              Minimum gap {mm(o.minimum_gap_mm)} · deficit {mm(o.deficit_mm)} ·
-              swept common volume {volume(o.swept_overlap_mm3)}
+              Minimum gap {lengthMm(o.minimum_gap_mm)} · deficit{" "}
+              {lengthMm(o.deficit_mm)} · swept common volume{" "}
+              {volume(o.swept_overlap_mm3)}
             </p>
             <p>
-              First contact travel {mm(o.first_contact_mm)} · bounds{" "}
+              First contact travel {lengthMm(o.first_contact_mm)} · bounds{" "}
               {o.contact_interval_mm
-                ? o.contact_interval_mm.join(" – ") + " mm"
+                ? intervalMm(o.contact_interval_mm)
                 : "Unavailable"}{" "}
               · {o.contact_method}
             </p>
@@ -230,6 +234,14 @@ function Motion({ scope, m }: { scope: Scope; m?: PathEvidence }) {
               label="swept common volume"
               value={o.swept_overlap_mm3}
             />
+            <details className="identities">
+              <summary>Exact obstacle measurements</summary>
+              <p>
+                Start {o.start_gap_mm} mm · End {o.end_gap_mm} mm · Minimum{" "}
+                {o.minimum_gap_mm} mm
+                {o.deficit_mm != null ? ` · Deficit ${o.deficit_mm} mm` : ""}
+              </p>
+            </details>
             {o.geometric === "clash" && o.contact_interval_mm && (
               <p>
                 Positive overlap inside the contact bounds. Volume covers the
@@ -244,7 +256,7 @@ function Motion({ scope, m }: { scope: Scope; m?: PathEvidence }) {
                   " · " +
                   rule.id +
                   " · margin " +
-                  mm(rule.minimum_mm) +
+                  lengthMm(rule.minimum_mm) +
                   " · tolerance " +
                   mm(rule.tolerance_mm)
                 : "Rule unavailable"}{" "}
@@ -283,7 +295,8 @@ function identity({ s, b }: Scope) {
               : "time unavailable"}{" "}
             / mapping version {b.snapshot.mapping_version} ·{" "}
             {countLabel(b.snapshot.checks.length, "requested check")} · not
-            requested {b.snapshot.not_requested.join(", ") || "none"}
+            requested{" "}
+            {b.snapshot.not_requested.map(checkKindLabel).join(", ") || "none"}
           </p>
         </>
       )}
@@ -418,7 +431,10 @@ function Compare({ c, r, b, data: d }: Props) {
         after: "Unavailable",
         detail: "No matched target",
       });
-    for (const row of y?.paths ?? [])
+    for (const row of y?.paths ?? []) {
+      const motionKind =
+        now.b?.snapshot.motions.find((z) => z.id === row.after)?.kind ??
+        prev.b?.snapshot.motions.find((z) => z.id === row.before)?.kind;
       rows.push({
         id: String(row.after),
         label: String(row.change),
@@ -426,13 +442,38 @@ function Compare({ c, r, b, data: d }: Props) {
         after: path(now, row.after),
         detail: (
           <>
-            {signed(row.delta)} · route changed{" "}
-            {String(row.route_changed ?? "unavailable")} · criteria changed{" "}
-            {String(row.criteria_changed ?? "unavailable")} ·{" "}
-            {JSON.stringify(row.binding)}
+            <span className="delta">{signed(row.delta)}</span>
+            <span className="basis">
+              {pathRouteChangeLabel(
+                motionKind,
+                typeof row.route_changed === "boolean"
+                  ? row.route_changed
+                  : undefined
+              )}
+            </span>
+            <span className="basis">
+              {criteriaChangeLabel(
+                typeof row.criteria_changed === "boolean"
+                  ? row.criteria_changed
+                  : undefined
+              )}
+            </span>
+            {row.binding != null && (
+              <details className="identities">
+                <summary>Target binding details</summary>
+                <p>
+                  Exact delta{" "}
+                  {typeof row.delta === "number"
+                    ? `${row.delta > 0 ? "+" : ""}${row.delta} mm`
+                    : "unavailable"}{" "}
+                  · {JSON.stringify(row.binding)}
+                </p>
+              </details>
+            )}
           </>
         ),
       });
+    }
     for (const id of y?.unmatched_paths ?? [])
       rows.push({
         id,
@@ -519,10 +560,11 @@ function Compare({ c, r, b, data: d }: Props) {
           </div>
           {y && (
             <p>
-              Geometry changed {String(y.geometry_changed)} · classification
-              changed {String(y.classification_changed)} · scope changed{" "}
-              {String(y.scope_changed)} · engine changed{" "}
-              {String(y.engine_changed)} · mapping versions{" "}
+              Geometry: {y.geometry_changed ? "changed" : "unchanged"} ·
+              Classification:{" "}
+              {y.classification_changed ? "changed" : "unchanged"} · Scope:{" "}
+              {y.scope_changed ? "changed" : "unchanged"} · CAD engine:{" "}
+              {y.engine_changed ? "changed" : "unchanged"} · mapping versions{" "}
               {d.prior?.snapshot.mapping_version} →{" "}
               {b?.snapshot.mapping_version}
             </p>

@@ -1,4 +1,5 @@
 import type { Audit, Designation, Bundle, Status, Submission } from "./wire";
+import { lengthMm, signedMm } from "./values.ts";
 export type Choice = {
   id: string;
   key: string;
@@ -12,10 +13,7 @@ export type Choice = {
 export const earlier = (a: Choice, b: Choice) =>
   !!a.bundle === !!b.bundle &&
   (a.number < b.number || (a.key === b.key && a.seq < b.seq));
-export const signed = (v: unknown) =>
-  typeof v === "number" && Number.isFinite(v)
-    ? (v > 0 ? "+" : "") + v + " mm"
-    : "Unavailable";
+export const signed = signedMm;
 export function current(b: Bundle, status: Status | null) {
   return !!(status?.head && !status.stale && status.latest === b.id);
 }
@@ -88,4 +86,24 @@ export function comparisonMargin(
   if (gap != null && Number.isFinite(gap) && gap > minimum)
     return { kind: "positive", text: gap - minimum + " mm spare" };
   return null;
+}
+
+export function comparisonMarginDisplay(
+  gap: number | null | undefined,
+  minimum: number | null | undefined,
+  deficit: number | null | undefined
+) {
+  const raw = comparisonMargin(gap, minimum, deficit);
+  if (!raw) return null;
+  const amount =
+    raw.kind === "negative"
+      ? deficit
+      : gap != null && minimum != null
+      ? gap - minimum
+      : null;
+  if (amount == null || !Number.isFinite(amount)) return raw;
+  return {
+    kind: raw.kind,
+    text: `${lengthMm(amount)} ${raw.kind === "negative" ? "short" : "spare"}`,
+  };
 }

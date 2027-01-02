@@ -1,5 +1,9 @@
-import { scopeNote, countLabel } from "./designScope";
-import { exactEvaluation } from "./designScope";
+import {
+  scopeNote,
+  countLabel,
+  exactEvaluation,
+  checkKindLabel,
+} from "./designScope";
 import { useState, useRef, type FormEvent } from "react";
 import { reader, writer, Problem } from "./api";
 import type {
@@ -1016,7 +1020,9 @@ export function Workspace({
                   {status.stale
                     ? "Stale or missing evaluation"
                     : "Current configuration"}{" "}
-                  · Unrequested: {status.not_requested.join(", ") || "none"}
+                  · Unrequested:{" "}
+                  {status.not_requested.map(checkKindLabel).join(", ") ||
+                    "none"}
                 </p>
                 {status.history.map((h) => (
                   <article key={h.id}>
@@ -1088,7 +1094,9 @@ export function Workspace({
                 ))}
                 <p>
                   Not requested:{" "}
-                  {pinned.snapshot.not_requested.join(", ") || "none"}
+                  {pinned.snapshot.not_requested
+                    .map(checkKindLabel)
+                    .join(", ") || "none"}
                 </p>
               </section>
             )}

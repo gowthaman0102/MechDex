@@ -1,4 +1,5 @@
 import type { AIStatus, FindingExplanation, PathExplanation } from "./wire";
+import { intervalMm, lengthMm, volume } from "./values.ts";
 
 export type StaticAdviceScope = {
   kind: "static";
@@ -176,18 +177,18 @@ export function deterministicSummaryLines(res: AdviceResult): string[] {
   if (!("whole_path_outcome" in d)) {
     const lines = [
       `Outcome: ${d.outcome} (${d.status}, ${d.geometric}, ${d.severity} severity)`,
-      `Measured gap: ${d.gap_mm} mm` +
+      `Measured gap: ${lengthMm(d.gap_mm)}` +
         (d.required_minimum_mm != null
-          ? ` · Required minimum: ${d.required_minimum_mm} mm`
+          ? ` · Required minimum: ${lengthMm(d.required_minimum_mm)}`
           : " · No active minimum rule"),
     ];
     if (d.deficit_mm != null) {
       lines.push(
-        `Deficit: ${d.deficit_mm} mm` +
-          (d.spare_mm != null ? ` · Spare: ${d.spare_mm} mm` : "")
+        `Deficit: ${lengthMm(d.deficit_mm)}` +
+          (d.spare_mm != null ? ` · Spare: ${lengthMm(d.spare_mm)}` : "")
       );
     }
-    lines.push(`Common overlap: ${d.overlap_mm3} mm³ · Basis: ${d.basis}`);
+    lines.push(`Common overlap: ${volume(d.overlap_mm3)} · Basis: ${d.basis}`);
     return lines;
   }
 
@@ -203,23 +204,25 @@ export function deterministicSummaryLines(res: AdviceResult): string[] {
     lines.push(
       `Selected ${d.selected_role ?? "obstacle"}: ${d.selected_outcome} (${
         d.selected_geometric ?? "unknown"
-      }) · Minimum gap: ${d.minimum_gap_mm ?? "unavailable"} mm`
+      }) · Minimum gap: ${lengthMm(d.minimum_gap_mm)}`
     );
     if (d.required_minimum_mm != null) {
       lines.push(
-        `Rule minimum: ${d.required_minimum_mm} mm · Deficit: ${
-          d.deficit_mm ?? "unavailable"
-        } mm` + (d.spare_mm != null ? ` · Spare: ${d.spare_mm} mm` : "")
+        `Rule minimum: ${lengthMm(d.required_minimum_mm)} · Deficit: ${lengthMm(
+          d.deficit_mm
+        )}` + (d.spare_mm != null ? ` · Spare: ${lengthMm(d.spare_mm)}` : "")
       );
     }
     if (d.swept_overlap_mm3 != null) {
-      lines.push(`Overlap volume: ${d.swept_overlap_mm3} mm³`);
+      lines.push(`Overlap volume: ${volume(d.swept_overlap_mm3)}`);
     }
     if (d.contact_interval_mm) {
-      lines.push(`Contact bounds: ${d.contact_interval_mm.join(" – ")} mm`);
+      lines.push(`Contact bounds: ${intervalMm(d.contact_interval_mm)}`);
     } else if (d.first_contact_mm != null) {
       lines.push(
-        `First contact: ${d.first_contact_mm} mm (interval bounds unavailable)`
+        `First contact: ${lengthMm(
+          d.first_contact_mm
+        )} (interval bounds unavailable)`
       );
     }
   } else {

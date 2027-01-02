@@ -5,6 +5,9 @@ import {
   findingTitle,
   cursor,
   countLabel,
+  checkKindLabel,
+  checkStateLabel,
+  inspectorCheckSummary,
   reviewStatusLabel,
   reviewSummaryText,
   scopeNote,
@@ -185,4 +188,110 @@ test("Review summary covers zero, one and many counts and separates unrequested 
     tone: "blocked",
     label: "× Failed checks",
   });
+});
+
+test("G07-R1 inspectorCheckSummary separates bundle results from static-only scope without falsely marking installation unchecked", () => {
+  assert.equal(checkStateLabel("passed"), "Evaluated and passed");
+  assert.equal(checkStateLabel("failed"), "Evaluated and failed");
+  assert.equal(checkStateLabel("not_requested"), "Not requested");
+  assert.equal(checkStateLabel("incomplete"), "Incomplete");
+  assert.equal(checkStateLabel("unsupported"), "Unsupported");
+  assert.equal(checkStateLabel("failed_to_compute"), "Unable to calculate");
+  assert.equal(checkStateLabel("review"), "Pending review");
+  assert.equal(checkKindLabel("installation"), "Installation");
+
+  const blockedBundle = {
+    id: "b1",
+    snapshot: {
+      checks: [
+        { kind: "static", required: true, state: "passed", reason: null },
+        {
+          kind: "installation",
+          required: true,
+          state: "failed",
+          reason: "Target sweeps across an obstacle.",
+        },
+      ],
+      not_requested: ["maintenance", "tool", "removal"],
+    },
+  };
+  const blockedSummary = inspectorCheckSummary({
+    bundle: blockedBundle,
+    status: { not_requested: ["maintenance", "tool", "removal"] },
+    staticPairCount: 1,
+    staticUnchecked: [
+      "Maintenance access",
+      "Tool access",
+      "Removal path",
+      "Installation",
+    ],
+  });
+  assert.equal(blockedSummary.scopeMode, "bundle");
+  assert.doesNotMatch(blockedSummary.checksHeadingSummary, /Unchecked/i);
+  assert.doesNotMatch(blockedSummary.dockSummary, /unchecked/i);
+  assert.match(
+    blockedSummary.checksHeadingSummary,
+    /1 evaluated and failed, 1 evaluated and passed/
+  );
+  assert.deepEqual(blockedSummary.notRequestedLabels, [
+    "Maintenance access",
+    "Tool access",
+    "Removal path",
+  ]);
+  assert.equal(
+    blockedSummary.bundleChecks[1].stateLabel,
+    "Evaluated and failed"
+  );
+
+  const clearedBundle = {
+    id: "b2",
+    snapshot: {
+      checks: [
+        { kind: "static", required: true, state: "passed", reason: null },
+        { kind: "installation", required: true, state: "passed", reason: null },
+        {
+          kind: "maintenance",
+          required: false,
+          state: "unsupported",
+          reason: "Curved trajectory unsupported",
+        },
+      ],
+      not_requested: ["tool", "removal"],
+    },
+  };
+  // Even if latest status changed later, historical bundle preserves its own snapshot
+  const clearedSummary = inspectorCheckSummary({
+    bundle: clearedBundle,
+    status: {
+      not_requested: ["maintenance", "tool", "removal", "installation"],
+    },
+    staticPairCount: 1,
+    staticUnchecked: ["Installation"],
+  });
+  assert.equal(
+    clearedSummary.bundleChecks[1].stateLabel,
+    "Evaluated and passed"
+  );
+  assert.equal(clearedSummary.bundleChecks[2].stateLabel, "Unsupported");
+  assert.deepEqual(clearedSummary.notRequestedLabels, [
+    "Tool access",
+    "Removal path",
+  ]);
+
+  const staticOnly = inspectorCheckSummary({
+    bundle: undefined,
+    status: {
+      not_requested: ["maintenance", "tool", "removal", "installation"],
+    },
+    staticPairCount: 1,
+    staticUnchecked: [
+      "Maintenance access",
+      "Tool access",
+      "Removal path",
+      "Installation",
+    ],
+  });
+  assert.equal(staticOnly.scopeMode, "static_only");
+  assert.match(staticOnly.checksHeadingSummary, /Static-only evidence scope/);
+  assert.match(staticOnly.dockSummary, /Static-only scan/);
 });

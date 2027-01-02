@@ -1,4 +1,4 @@
-import { utc } from "./values";
+import { utc, intervalMm, lengthMm, lengthNumber, volume } from "./values";
 import {
   exactEvaluation,
   findingTitle,
@@ -6,9 +6,9 @@ import {
   resultAge,
   pairVerdict,
   previewDistance,
+  inspectorCheckSummary,
 } from "./designScope";
 import { Precision } from "./Precision";
-import { volume } from "./values";
 import {
   useCallback,
   useMemo,
@@ -71,6 +71,19 @@ function criterion(
     </p>
   ) : (
     <p>Effective rule unavailable</p>
+  );
+}
+function measurementSummary(gap: number, deficit: number | null, min?: number) {
+  return (
+    <>
+      Gap {lengthMm(gap)} ·{" "}
+      {deficit === null
+        ? "Deficit unavailable"
+        : "Deficit " + lengthMm(deficit)}
+      {min !== undefined &&
+        gap > min &&
+        " · Spare " + lengthMm(gap - min) + " (derived)"}
+    </>
   );
 }
 function measurement(gap: number, deficit: number | null, min?: number) {
@@ -436,7 +449,7 @@ export default function Inspection({
         locateLabel: obs ? "Locate obstacle in 3D" : "Locate path in 3D",
         poseLabel:
           obs?.first_contact_mm != null
-            ? `Jump to contact pose (${obs.first_contact_mm} mm)`
+            ? `Jump to contact pose (${lengthMm(obs.first_contact_mm)})`
             : undefined,
         hasPose: obs?.first_contact_mm != null && length > 0,
         scope: {
@@ -576,6 +589,12 @@ export default function Inspection({
   );
   const staticCount =
     r.pairs.length + " static " + (r.pairs.length === 1 ? "check" : "checks");
+  const scopeSummary = inspectorCheckSummary({
+    bundle,
+    status: c.status,
+    staticPairCount: r.pairs.length,
+    staticUnchecked: r.unchecked,
+  });
   const single = r.pairs.length === 1 ? r.pairs[0] : null;
   const marks = [
     ...new Set([
@@ -628,19 +647,19 @@ export default function Inspection({
               <span>
                 {label(f.left_id)} · {label(f.right_id)}
                 <br />
-                Measured {f.gap} mm
+                Measured {lengthMm(f.gap)}
                 {f.evaluation?.rule &&
-                  " · Required " + f.evaluation.rule.minimum_mm + " mm"}
+                  " · Required " + lengthMm(f.evaluation.rule.minimum_mm)}
               </span>
             ) : (
               <span>
                 {single ? (
                   <>
-                    {single.gap} mm measured
+                    {lengthMm(single.gap)} measured
                     {single.evaluation?.rule &&
                       " / " +
-                        single.evaluation.rule.minimum_mm +
-                        " mm required"}
+                        lengthMm(single.evaluation.rule.minimum_mm) +
+                        " required"}
                   </>
                 ) : (
                   <>
@@ -648,7 +667,7 @@ export default function Inspection({
                     {r.pairs.filter((x) => findingTitle(x) !== "Clear").length}
                   </>
                 )}{" "}
-                · {r.unchecked.length} unchecked
+                · {scopeSummary.dockSummary}
               </span>
             )}
           </div>
@@ -665,10 +684,10 @@ export default function Inspection({
                 </strong>
                 {obs.contact_interval_mm ? (
                   <span>
-                    Contact bounds {obs.contact_interval_mm.join(" – ")} mm
+                    Contact bounds {intervalMm(obs.contact_interval_mm)}
                   </span>
                 ) : (
-                  <span>Minimum gap {obs.minimum_gap_mm} mm</span>
+                  <span>Minimum gap {lengthMm(obs.minimum_gap_mm)}</span>
                 )}
               </>
             )}
@@ -890,18 +909,19 @@ export default function Inspection({
                       <div>
                         <span>Start / End gap</span>
                         <strong>
-                          {obs.start_gap_mm} / {obs.end_gap_mm} mm
+                          {lengthNumber(obs.start_gap_mm)} /{" "}
+                          {lengthNumber(obs.end_gap_mm)} mm
                         </strong>
                       </div>
                       <div>
                         <span>Minimum gap</span>
-                        <strong>{obs.minimum_gap_mm} mm</strong>
+                        <strong>{lengthMm(obs.minimum_gap_mm)}</strong>
                       </div>
                       <div className="metricDiff">
                         <span>Blocked bounds</span>
                         <strong>
                           {obs.contact_interval_mm
-                            ? obs.contact_interval_mm.join(" – ") + " mm"
+                            ? intervalMm(obs.contact_interval_mm)
                             : "None"}
                         </strong>
                       </div>
@@ -913,7 +933,7 @@ export default function Inspection({
                 <>
                   <p className="stageMetaNote">
                     Minimum{" "}
-                    {measurement(
+                    {measurementSummary(
                       obs.minimum_gap_mm,
                       obs.deficit_mm,
                       resolution?.rule?.minimum_mm
@@ -924,10 +944,9 @@ export default function Inspection({
                     instantaneous
                   </p>
                   <p className="stageMetaNote">
-                    First contact travel {obs.first_contact_mm ?? "unavailable"}{" "}
-                    {obs.first_contact_mm !== null && "mm"} · Bounds{" "}
-                    {obs.contact_interval_mm?.join(" – ") ?? "unavailable"}{" "}
-                    {obs.contact_interval_mm && "mm"} · {obs.contact_method}
+                    First contact travel {lengthMm(obs.first_contact_mm)} ·
+                    Bounds {intervalMm(obs.contact_interval_mm)} ·{" "}
+                    {obs.contact_method}
                   </p>
                   {obs.contact_interval_mm && obs.geometric === "clash" && (
                     <p className="stageMetaNote">
@@ -991,6 +1010,13 @@ export default function Inspection({
               )}
               <details>
                 <summary>Motion records &amp; tolerances</summary>
+                {obs && (
+                  <p>
+                    Exact start {obs.start_gap_mm} mm · end {obs.end_gap_mm} mm
+                    · min {obs.minimum_gap_mm} mm · deficit{" "}
+                    {obs.deficit_mm ?? "unavailable"} mm
+                  </p>
+                )}
                 <p>
                   {inputs.scope} · {s.reference} · {s.frame} · {s.trajectory} ·
                   rotation {s.rotation_degrees}° · contact {inputs.contact_mm}{" "}
@@ -1045,13 +1071,13 @@ export default function Inspection({
                 <div className="metricStrip">
                   <div>
                     <span>Measured</span>
-                    <strong>{f.gap} mm</strong>
+                    <strong>{lengthMm(f.gap)}</strong>
                   </div>
                   <div>
                     <span>Required</span>
                     <strong>
                       {f.evaluation?.rule
-                        ? f.evaluation.rule.minimum_mm + " mm"
+                        ? lengthMm(f.evaluation.rule.minimum_mm)
                         : "Unavailable"}
                     </strong>
                   </div>
@@ -1059,16 +1085,10 @@ export default function Inspection({
                     <span>Difference</span>
                     <strong>
                       {f.deficit != null && f.deficit > 0
-                        ? "−" + f.deficit + " mm"
+                        ? "−" + lengthMm(f.deficit)
                         : f.evaluation?.rule &&
                           f.gap > f.evaluation.rule.minimum_mm
-                        ? "+" +
-                          Number(
-                            (f.gap - f.evaluation.rule.minimum_mm).toPrecision(
-                              12
-                            )
-                          ) +
-                          " mm"
+                        ? "+" + lengthMm(f.gap - f.evaluation.rule.minimum_mm)
                         : f.evaluation?.rule
                         ? "0 mm"
                         : "Unavailable"}
@@ -1076,7 +1096,7 @@ export default function Inspection({
                   </div>
                 </div>
                 <p className="stageMetaNote">
-                  This pair only · {r.unchecked.length} unchecked ·{" "}
+                  {scopeSummary.staticPairNote} ·{" "}
                   {f.evaluation?.outcome ?? "Outcome unavailable"} ·{" "}
                   {f.severity} severity
                 </p>
@@ -1087,8 +1107,8 @@ export default function Inspection({
             <>
               <h2>Check results</h2>
               <p>
-                {staticCount} · {r.unchecked.length} unchecked. Select a result
-                to inspect its measured and required gap.
+                {scopeSummary.staticOverviewNote}. Select a result to inspect
+                its measured and required gap.
               </p>
               {r.pairs
                 .slice()
@@ -1108,11 +1128,10 @@ export default function Inspection({
                     </span>
                     <strong data-outcome={x.status}>{findingTitle(x)}</strong>
                     <span>
-                      Measured gap {x.gap} mm
+                      Measured gap {lengthMm(x.gap)}
                       {x.evaluation?.rule &&
                         " · Required gap " +
-                          x.evaluation.rule.minimum_mm +
-                          " mm"}
+                          lengthMm(x.evaluation.rule.minimum_mm)}
                     </span>
                   </button>
                 ))}
@@ -1129,11 +1148,31 @@ export default function Inspection({
             </h2>
           )}
           {obs && (
-            <Precision
-              label="swept common volume"
-              value={obs.swept_overlap_mm3}
-              expanded
-            />
+            <>
+              <Precision
+                label="swept common volume"
+                value={obs.swept_overlap_mm3}
+                expanded
+              />
+              {(String(obs.start_gap_mm) !== lengthNumber(obs.start_gap_mm) ||
+                String(obs.end_gap_mm) !== lengthNumber(obs.end_gap_mm) ||
+                String(obs.minimum_gap_mm) !==
+                  lengthNumber(obs.minimum_gap_mm) ||
+                (obs.first_contact_mm != null &&
+                  String(obs.first_contact_mm) !==
+                    lengthNumber(obs.first_contact_mm))) && (
+                <details className="precision" open>
+                  <summary>Exact path clearances</summary>
+                  <span>
+                    Start {obs.start_gap_mm} mm · End {obs.end_gap_mm} mm ·
+                    Minimum {obs.minimum_gap_mm} mm
+                    {obs.first_contact_mm != null
+                      ? ` · First contact travel ${obs.first_contact_mm} mm`
+                      : ""}
+                  </span>
+                </details>
+              )}
+            </>
           )}
           {c.write && (
             <div className="stageActionRow">
@@ -1376,19 +1415,13 @@ export default function Inspection({
               {x.state} · {x.severity} · {x.id}
             </button>
           ))}
-          <p>
-            Unchecked {r.unchecked.join(", ") || "none"} ·{" "}
-            {bundle
-              ? "Bundle not requested"
-              : "Latest validation not requested"}{" "}
-            {(bundle?.snapshot.not_requested ?? c.status?.not_requested)?.join(
-              ", "
-            ) || "none"}
-          </p>
-          {bundle?.snapshot.checks.map((x, i) => (
+          <p>{scopeSummary.checksHeadingSummary}</p>
+          <p>{scopeSummary.secondaryScopeNote}</p>
+          {scopeSummary.bundleChecks.map((x, i) => (
             <p key={i}>
-              {x.kind} · {x.required ? "required" : "optional"} · {x.state}{" "}
-              {x.reason}
+              {x.kindLabel} · {x.required ? "required" : "optional"} ·{" "}
+              {x.stateLabel}
+              {x.reason ? ` · ${x.reason}` : ""}
             </p>
           ))}
         </section>

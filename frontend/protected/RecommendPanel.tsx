@@ -2,10 +2,14 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Problem, request } from "./api";
 import { type AdviceScope } from "./findingAdviceLogic";
 import {
+  actionCategoryLabel,
+  actionDisplayLabel,
+  formatAdviceDisplayText,
   g03StatusSummary,
   passiveLoadError,
   recommendationScopeKey,
   recommendationTargets,
+  scopeModeLabel,
 } from "./recommendLogic";
 import type {
   AIStatus,
@@ -128,7 +132,7 @@ export const RecommendPanel = memo(function RecommendPanel({
         <h3>Suggested corrections</h3>
         <span className="aiBadge">
           {guidance
-            ? `Guidance · ${guidance.scope_mode}`
+            ? `Guidance · ${scopeModeLabel(guidance.scope_mode)}`
             : "Corrective guidance"}
         </span>
       </div>
@@ -186,17 +190,32 @@ export const RecommendPanel = memo(function RecommendPanel({
             <div className="aiBody" aria-live="polite">
               <p className="aiSummary">
                 <strong>
-                  AI recommendation ({verifiedRec.primary_action_id}):
+                  AI recommendation (
+                  {actionDisplayLabel(
+                    verifiedRec.primary_action_id,
+                    guidance.actions
+                  )}
+                  ):
                 </strong>{" "}
-                {verifiedRec.headline}
+                {formatAdviceDisplayText(
+                  verifiedRec.headline,
+                  guidance.actions
+                )}
               </p>
-              <p className="aiMeta">{verifiedRec.rationale}</p>
+              <p className="aiMeta">
+                {formatAdviceDisplayText(
+                  verifiedRec.rationale,
+                  guidance.actions
+                )}
+              </p>
               {(verifiedRec.expected_trade_offs?.length ?? 0) > 0 && (
                 <>
                   <h4>Assumptions &amp; trade-offs</h4>
                   <ul>
                     {verifiedRec.expected_trade_offs?.map((item, idx) => (
-                      <li key={idx}>{item}</li>
+                      <li key={idx}>
+                        {formatAdviceDisplayText(item, guidance.actions)}
+                      </li>
                     ))}
                   </ul>
                 </>
@@ -206,7 +225,9 @@ export const RecommendPanel = memo(function RecommendPanel({
                   <h4>Verification workflow</h4>
                   <ul>
                     {verifiedRec.verification_steps?.map((step, idx) => (
-                      <li key={idx}>{step}</li>
+                      <li key={idx}>
+                        {formatAdviceDisplayText(step, guidance.actions)}
+                      </li>
                     ))}
                   </ul>
                 </>
@@ -215,8 +236,8 @@ export const RecommendPanel = memo(function RecommendPanel({
                 {recPayload.provenance.provider ?? "provider"} /{" "}
                 {recPayload.provenance.model ?? "model"} ·{" "}
                 {recPayload.provenance.prompt_version ?? "mechdex-recommend-v3"}{" "}
-                · {recPayload.provenance.latency_ms ?? 0} ms · verified
-                selection
+                · {recPayload.provenance.latency_ms ?? 0} ms · action{" "}
+                {verifiedRec.primary_action_id} · verified selection
               </p>
             </div>
           )}
@@ -234,7 +255,9 @@ export const RecommendPanel = memo(function RecommendPanel({
               >
                 <div className="aiAdvisoryHead">
                   <strong>{act.title}</strong>
-                  <span className="aiBadge">{act.category}</span>
+                  <span className="aiBadge">
+                    {actionCategoryLabel(act.category)}
+                  </span>
                 </div>
                 <p className="aiMeta">{act.rationale}</p>
                 <p className="aiMeta">

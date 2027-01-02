@@ -1,9 +1,12 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Problem, request } from "./api";
 import {
+  focusBandLabel,
+  formatAdviceDisplayText,
   g03StatusSummary,
   passiveLoadError,
   priorityMetricLabel,
+  scopeModeLabel,
   worklistScopeKey,
 } from "./recommendLogic";
 import { useAiStatus } from "./useAiStatus";
@@ -148,7 +151,9 @@ export const WorklistPanel = memo(function WorklistPanel({
         <h2>Correction priorities</h2>
         <span className="aiBadge">
           {worklist
-            ? `${worklist.coverage.scope_mode} · ${worklist.coverage.blocking_count} blocking / ${worklist.coverage.total_checks} total`
+            ? `${scopeModeLabel(worklist.coverage.scope_mode)} · ${
+                worklist.coverage.blocking_count
+              } blocking / ${worklist.coverage.total_checks} total`
             : "Loading scope"}
         </span>
       </div>
@@ -212,14 +217,18 @@ export const WorklistPanel = memo(function WorklistPanel({
           {verifiedSum && sumPayload && (
             <div className="aiBody" aria-live="polite">
               <p className="aiSummary">
-                <strong>AI synthesis ({verifiedSum.focus_band}):</strong>{" "}
-                {verifiedSum.headline}
+                <strong>
+                  AI synthesis ({focusBandLabel(verifiedSum.focus_band)}):
+                </strong>{" "}
+                {formatAdviceDisplayText(verifiedSum.headline)}
               </p>
               <p className="aiMeta">{verifiedSum.scope_note}</p>
               {(verifiedSum.top_priority_checks?.length ?? 0) > 0 && (
                 <ul>
                   {verifiedSum.top_priority_checks?.map((pick) => (
-                    <li key={pick.check_id}>{pick.summary_line}</li>
+                    <li key={pick.check_id}>
+                      {formatAdviceDisplayText(pick.summary_line)}
+                    </li>
                   ))}
                 </ul>
               )}
@@ -227,7 +236,8 @@ export const WorklistPanel = memo(function WorklistPanel({
                 {sumPayload.provenance.provider ?? "provider"} /{" "}
                 {sumPayload.provenance.model ?? "model"} ·{" "}
                 {sumPayload.provenance.prompt_version ?? "mechdex-recommend-v3"}{" "}
-                · {sumPayload.provenance.latency_ms ?? 0} ms
+                · {sumPayload.provenance.latency_ms ?? 0} ms · band{" "}
+                {verifiedSum.focus_band}
               </p>
             </div>
           )}

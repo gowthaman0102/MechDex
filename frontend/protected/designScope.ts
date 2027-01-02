@@ -1,4 +1,12 @@
-import type { Status, RevisionHeader, Finding, Header, Totals } from "./wire";
+import type {
+  Bundle,
+  Status,
+  RevisionHeader,
+  Finding,
+  Header,
+  Totals,
+} from "./wire";
+import { lengthNumber } from "./values.ts";
 export function exactEvaluation(status: Status, row: RevisionHeader) {
   const selected = status.history.filter((h) => h.id === status.latest);
   if (selected.length !== 1) return;
@@ -154,16 +162,180 @@ export function pairVerdict(f: Finding) {
     min != null &&
     f.gap < min
   )
-    return "The gap is " + f.deficit + " mm too small";
+    return "The gap is " + lengthNumber(f.deficit) + " mm too small";
   if (title !== "Clear") return title;
   if (!f.evaluation || min == null || !Number.isFinite(f.gap) || f.gap < min)
     return "Result unavailable";
   return f.gap === min
     ? "This pair meets the minimum"
-    : "This pair has " + Number((f.gap - min).toPrecision(12)) + " mm to spare";
+    : "This pair has " + lengthNumber(f.gap - min) + " mm to spare";
 }
 
 export function previewDistance(n: number) {
   const rounded = Number(n.toPrecision(8));
   return (rounded === n ? "" : "≈ ") + rounded + " mm";
+}
+
+const CHECK_KIND_LABELS: Record<string, string> = {
+  static: "Static",
+  maintenance: "Maintenance access",
+  tool: "Tool access",
+  removal: "Removal path",
+  installation: "Installation",
+};
+
+const CHECK_STATE_LABELS: Record<string, string> = {
+  passed: "Evaluated and passed",
+  failed: "Evaluated and failed",
+  review: "Pending review",
+  incomplete: "Incomplete",
+  unsupported: "Unsupported",
+  failed_to_compute: "Unable to calculate",
+  not_requested: "Not requested",
+};
+
+const CHECK_STATE_ORDER = [
+  "failed",
+  "failed_to_compute",
+  "unsupported",
+  "incomplete",
+  "review",
+  "passed",
+  "not_requested",
+] as const;
+
+export function checkKindLabel(kind: string): string {
+  return CHECK_KIND_LABELS[kind] ?? kind;
+}
+
+export function checkStateLabel(state: string): string {
+  return CHECK_STATE_LABELS[state] ?? state;
+}
+
+export function summarizeCheckStates(
+  checks: readonly { state: string }[]
+): string {
+  if (!checks.length) return "no evaluated checks";
+  const counts = new Map<string, number>();
+  for (const chk of checks) {
+    counts.set(chk.state, (counts.get(chk.state) ?? 0) + 1);
+  }
+  const ordered = [
+    ...CHECK_STATE_ORDER.filter((state) => counts.has(state)),
+    ...[...counts.keys()].filter(
+      (state) => !(CHECK_STATE_ORDER as readonly string[]).includes(state)
+    ),
+  ];
+  return ordered
+    .map(
+      (state) => `${counts.get(state)} ${checkStateLabel(state).toLowerCase()}`
+    )
+    .join(", ");
+}
+
+export type InspectorScopeSummary = {
+  scopeMode: "bundle" | "static_only";
+  dockSummary: string;
+  staticPairNote: string;
+  staticOverviewNote: string;
+  checksHeadingSummary: string;
+  secondaryScopeNote: string;
+  bundleChecks: Array<{
+    kind: string;
+    kindLabel: string;
+    required: boolean;
+    state: string;
+    stateLabel: string;
+    reason?: string | null;
+  }>;
+  notRequestedLabels: string[];
+};
+
+const PATH_KINDS = ["maintenance", "tool", "removal", "installation"] as const;
+
+export function inspectorCheckSummary({
+  bundle,
+  status,
+  staticPairCount,
+  staticUnchecked,
+}: {
+  bundle?: Bundle;
+  status?: Status | null;
+  staticPairCount: number;
+  staticUnchecked: readonly string[];
+}): InspectorScopeSummary {
+  if (bundle) {
+    const checks = bundle.snapshot.checks;
+    const evaluatedKinds = new Set(checks.map((c) => c.kind));
+    const rawNotReq = bundle.snapshot.not_requested.filter(
+      (kind) => !evaluatedKinds.has(kind)
+    );
+    const notRequestedLabels = rawNotReq.map(checkKindLabel);
+    const breakdown = summarizeCheckStates(checks);
+    return {
+      scopeMode: "bundle",
+      dockSummary: notRequestedLabels.length
+        ? `Bundle ${countLabel(
+            checks.length,
+            "check"
+          )} (${breakdown}) · Not requested: ${notRequestedLabels.join(", ")}`
+        : `Bundle ${countLabel(
+            checks.length,
+            "check"
+          )} (${breakdown}) · All path kinds requested`,
+      staticPairNote:
+        "Static pair scope only · Selected validation bundle covers configured path checks",
+      staticOverviewNote: `${countLabel(
+        staticPairCount,
+        "static check"
+      )} · Validation bundle covers ${countLabel(
+        checks.length,
+        "check"
+      )} (${breakdown})`,
+      checksHeadingSummary: `Validation bundle · ${breakdown} · Not requested: ${
+        notRequestedLabels.join(", ") || "none"
+      }`,
+      secondaryScopeNote:
+        "Static-only evidence covers solid pairs only; bundle check statuses above are authoritative for all evaluated static and path checks.",
+      bundleChecks: checks.map((c) => ({
+        kind: c.kind,
+        kindLabel: checkKindLabel(c.kind),
+        required: c.required,
+        state: c.state,
+        stateLabel: checkStateLabel(c.state),
+        reason: c.reason,
+      })),
+      notRequestedLabels,
+    };
+  }
+
+  const staticExcluded = staticUnchecked.join(", ") || "none";
+  const latestNotReq = status?.not_requested ?? [...PATH_KINDS];
+  const latestNotReqLabels = latestNotReq.map(checkKindLabel);
+  const configuredKinds = PATH_KINDS.filter(
+    (k) => !latestNotReq.includes(k)
+  ).map(checkKindLabel);
+
+  return {
+    scopeMode: "static_only",
+    dockSummary: "Static-only scan · Path checks outside static scan",
+    staticPairNote:
+      "Static pair scope only · Path and access checks require a motion result or validation bundle",
+    staticOverviewNote: `${countLabel(
+      staticPairCount,
+      "static check"
+    )} · Static-only scope (access and installation checks evaluated separately)`,
+    checksHeadingSummary: `Static-only evidence scope (solid pairs only) · Excluded from static scan: ${staticExcluded}`,
+    secondaryScopeNote: status
+      ? configuredKinds.length
+        ? `Latest revision configuration covers Static, ${configuredKinds.join(
+            ", "
+          )} · Not requested: ${latestNotReqLabels.join(", ") || "none"}`
+        : `Latest revision validation not requested: ${
+            latestNotReqLabels.join(", ") || "none"
+          }`
+      : "No validation bundle selected.",
+    bundleChecks: [],
+    notRequestedLabels: latestNotReqLabels,
+  };
 }

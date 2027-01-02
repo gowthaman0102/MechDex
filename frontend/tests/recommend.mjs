@@ -1,12 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  actionCategoryLabel,
+  actionDisplayLabel,
   assessmentBadgeLabel,
+  criteriaChangeLabel,
   deltaCardMatchesFilter,
+  focusBandLabel,
+  formatIntelligenceDisplayText,
   g03StatusSummary,
   intelligenceQuery,
   intelligenceScopeKey,
   passiveLoadError,
+  pathRouteChangeLabel,
   priorityMetricLabel,
   recommendationScopeKey,
   recommendationTargets,
@@ -198,4 +204,38 @@ test("passiveLoadError isolates background 401/403 without losing fallback", () 
     "Unavailable or outside your access"
   );
   assert.equal(passiveLoadError(new Error("Plain"), "Fallback"), "Fallback");
+});
+
+test("G07-R1 replaces internal AI action, focus band, and comparison identifiers with readable labels", () => {
+  assert.equal(
+    actionDisplayLabel("act_inspect_stroke_interval"),
+    "Inspect the installation path"
+  );
+  assert.equal(
+    actionDisplayLabel("act_investigate_clearance_layout"),
+    "Investigate clearance and layout"
+  );
+  assert.equal(actionCategoryLabel("geometry_layout"), "Geometry & layout");
+  assert.equal(
+    focusBandLabel("urgent_blockers"),
+    "Critical issues requiring attention"
+  );
+  assert.equal(
+    pathRouteChangeLabel("installation", false),
+    "Installation path unchanged"
+  );
+  assert.equal(criteriaChangeLabel(false), "Validation criteria unchanged");
+  assert.equal(
+    formatIntelligenceDisplayText(
+      "installation path (verified_resolution): Min gap delta 10 mm; swept volume delta -2000 mm³; route changed=False; criteria changed=False.",
+      "installation"
+    ),
+    "Installation path (Verified resolution): Min gap delta 10 mm; swept volume delta -2000 mm³; Installation path unchanged; Validation criteria unchanged."
+  );
+  assert.equal(
+    formatIntelligenceDisplayText(
+      "Solid 01 / Solid 02 (still_clear): Physical gap delta: 0.622577 mm (80 → 80.6226); overlap delta: 0 mm³; required minimum delta: 0 mm (50 → 50 mm)."
+    ),
+    "Solid 01 / Solid 02 (Still clear): Physical gap delta: 0.623 mm (80 → 80.623); overlap delta: 0 mm³; required minimum delta: 0 mm (50 → 50 mm)."
+  );
 });

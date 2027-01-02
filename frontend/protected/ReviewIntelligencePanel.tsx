@@ -2,13 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { Problem, request } from "./api";
 import {
   assessmentBadgeLabel,
+  bindingStatusLabel,
+  correspondenceLabel,
   deltaCardMatchesFilter,
+  formatIntelligenceDisplayText,
   g03StatusSummary,
   intelligenceQuery,
   intelligenceScopeKey,
+  lineageLabel,
   passiveLoadError,
+  pathRouteChangeLabel,
+  scopeModeLabel,
   verificationBadgeLabel,
 } from "./recommendLogic";
+import { checkKindLabel } from "./designScope";
 import { useAiStatus } from "./useAiStatus";
 import type {
   Bundle,
@@ -200,8 +207,8 @@ export function ReviewIntelligencePanel({
         <h2>Revision &amp; follow-up intelligence</h2>
         {intel && (
           <span className="g03Pill">
-            {intel.scope_mode} · r{intel.baseline_number} → r
-            {intel.target_number} · {intel.baseline_lineage}
+            {scopeModeLabel(intel.scope_mode)} · r{intel.baseline_number} → r
+            {intel.target_number} · {lineageLabel(intel.baseline_lineage)}
           </span>
         )}
       </div>
@@ -318,12 +325,12 @@ export function ReviewIntelligencePanel({
                 <strong>
                   AI comparison ({assessmentBadgeLabel(verifiedSummary)}):
                 </strong>{" "}
-                {verifiedSummary.headline}
+                {formatIntelligenceDisplayText(verifiedSummary.headline)}
               </p>
               {(verifiedSummary.key_highlights?.length ?? 0) > 0 && (
                 <ul>
                   {verifiedSummary.key_highlights?.map((line, i) => (
-                    <li key={i}>{line}</li>
+                    <li key={i}>{formatIntelligenceDisplayText(line)}</li>
                   ))}
                 </ul>
               )}
@@ -332,7 +339,7 @@ export function ReviewIntelligencePanel({
                   <h3>Verified follow-up next steps</h3>
                   <ul>
                     {verifiedSummary.next_steps?.map((step, i) => (
-                      <li key={i}>{step}</li>
+                      <li key={i}>{formatIntelligenceDisplayText(step)}</li>
                     ))}
                   </ul>
                 </>
@@ -341,7 +348,8 @@ export function ReviewIntelligencePanel({
                 {payload.provenance.provider ?? "provider"} /{" "}
                 {payload.provenance.model ?? "model"} ·{" "}
                 {payload.provenance.prompt_version ?? "mechdex-recommend-v3"} ·{" "}
-                {payload.provenance.latency_ms ?? 0} ms
+                {payload.provenance.latency_ms ?? 0} ms · assessment{" "}
+                {verifiedSummary.overall_assessment}
               </p>
             </div>
           )}
@@ -360,17 +368,27 @@ export function ReviewIntelligencePanel({
                       {verificationBadgeLabel(sd.verification_status)}
                     </span>
                   </div>
-                  <p>{sd.physical_vs_policy_note}</p>
+                  <p>
+                    {formatIntelligenceDisplayText(sd.physical_vs_policy_note)}
+                  </p>
                   <p className="g03MetaText">
-                    Correspondence: {sd.correspondence_status} (
+                    Correspondence:{" "}
+                    {correspondenceLabel(sd.correspondence_status)} (
                     {sd.correspondence_verified ? "verified" : "unverified"}) ·
-                    Legacy {sd.legacy_change}
+                    Legacy: {sd.legacy_change}
                   </p>
                   <ul>
                     {sd.reasons.map((reason, idx) => (
-                      <li key={idx}>{reason}</li>
+                      <li key={idx}>{formatIntelligenceDisplayText(reason)}</li>
                     ))}
                   </ul>
+                  <details className="identities">
+                    <summary>Technical record</summary>
+                    <p>
+                      Delta {sd.delta_id} · status {sd.verification_status}
+                    </p>
+                    <p>{sd.physical_vs_policy_note}</p>
+                  </details>
                 </article>
               ))}
             </div>
@@ -383,22 +401,38 @@ export function ReviewIntelligencePanel({
               {filteredPath.map((pd) => (
                 <article key={pd.delta_id} className="g03DeltaCard">
                   <div className="g03IntelHead">
-                    <strong>{pd.kind} path</strong>
+                    <strong>{checkKindLabel(pd.kind)} path</strong>
                     <span className="g03Pill">
                       {verificationBadgeLabel(pd.verification_status)}
                     </span>
                   </div>
-                  <p>{pd.physical_vs_policy_note}</p>
+                  <p>
+                    {formatIntelligenceDisplayText(
+                      pd.physical_vs_policy_note,
+                      pd.kind
+                    )}
+                  </p>
                   <p className="g03MetaText">
-                    Binding: {pd.binding_status} · Route changed:{" "}
-                    {pd.route_changed ? "yes" : "no"} · Obstacles verified:{" "}
+                    Target binding: {bindingStatusLabel(pd.binding_status)} ·{" "}
+                    {pathRouteChangeLabel(pd.kind, pd.route_changed)} ·
+                    Obstacles verified:{" "}
                     {pd.obstacle_verification_ok ? "yes" : "no"}
                   </p>
                   <ul>
                     {pd.reasons.map((reason, idx) => (
-                      <li key={idx}>{reason}</li>
+                      <li key={idx}>
+                        {formatIntelligenceDisplayText(reason, pd.kind)}
+                      </li>
                     ))}
                   </ul>
+                  <details className="identities">
+                    <summary>Technical record</summary>
+                    <p>
+                      Delta {pd.delta_id} · status {pd.verification_status} ·
+                      binding {pd.binding_status}
+                    </p>
+                    <p>{pd.physical_vs_policy_note}</p>
+                  </details>
                 </article>
               ))}
             </div>
