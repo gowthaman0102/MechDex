@@ -72,7 +72,12 @@ export function mount(
   light.position.set(3, -4, 6);
   const rim = new T.DirectionalLight(0xdce8f5, 0.75);
   rim.position.set(-4, 4, 2);
-  scene.add(helpers, light, rim, new T.HemisphereLight(0xffffff, 0xb8c6d4, 1.8));
+  scene.add(
+    helpers,
+    light,
+    rim,
+    new T.HemisphereLight(0xffffff, 0xb8c6d4, 1.8)
+  );
   const bounds = new T.Box3();
   let first = true,
     disposed = false,

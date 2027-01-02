@@ -194,17 +194,20 @@ export function Upload({
             </select>
           </label>
         )}
-        {parent && (() => {
-          const parentRev = revisions.find((r) => r.id === parent);
-          return (
-            <p className="parentChoice">
-              Selected parent · R{parentRev?.number}
-              {parentRev ? ` · ${parentRev.filename}` : ""} ·{" "}
-              <a href={link([project, c.model, parent])}>Open parent revision</a>
-              <span className="recordId">{parent}</span>
-            </p>
-          );
-        })()}
+        {parent &&
+          (() => {
+            const parentRev = revisions.find((r) => r.id === parent);
+            return (
+              <p className="parentChoice">
+                Selected parent · R{parentRev?.number}
+                {parentRev ? ` · ${parentRev.filename}` : ""} ·{" "}
+                <a href={link([project, c.model, parent])}>
+                  Open parent revision
+                </a>
+                <span className="recordId">{parent}</span>
+              </p>
+            );
+          })()}
         <div
           className="dropZone"
           data-selected={!!file}

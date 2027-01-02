@@ -574,7 +574,7 @@ function Summary({ c }: { c: Controls }) {
               value={revision}
               onChange={(e) => scope(e.target.value, "")}
             >
-              <option value="">Current model heads</option>
+              <option value="">Latest revision of each model</option>
               {c.rows.map((r) => (
                 <option
                   key={r.id}
@@ -1012,7 +1012,7 @@ export function Workspace({
                   </a>
                 )}
                 <p>
-                  {status.head ? "Model head" : "Earlier revision"} ·{" "}
+                  {status.head ? "Latest revision" : "Earlier revision"} ·{" "}
                   {status.stale
                     ? "Stale or missing evaluation"
                     : "Current configuration"}{" "}

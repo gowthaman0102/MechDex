@@ -13,6 +13,7 @@ import type {
   WorklistPriorityItem,
 } from "./wire";
 import type { Controls } from "./workspace";
+import { countLabel } from "./designScope";
 
 type Props = {
   c: Controls;
@@ -237,8 +238,9 @@ export const WorklistPanel = memo(function WorklistPanel({
               <ul className="g03GroupList">
                 {worklist.groups.slice(0, 6).map((g) => (
                   <li key={g.group_id} className="g03GroupCard">
-                    <strong>{g.title}</strong> ({g.check_count} checks ·{" "}
-                    {g.static_count} static / {g.path_count} path)
+                    <strong>{g.title}</strong> (
+                    {countLabel(g.check_count, "check")} · {g.static_count}{" "}
+                    static / {g.path_count} path)
                     <p className="aiMeta">{g.note}</p>
                   </li>
                 ))}

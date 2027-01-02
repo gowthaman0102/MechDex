@@ -1,4 +1,9 @@
-import { resultAge } from "./designScope";
+import {
+  countLabel,
+  resultAge,
+  reviewStatusLabel,
+  reviewSummaryText,
+} from "./designScope";
 import { Precision } from "./Precision";
 import { volume } from "./values";
 import { utc } from "./values";
@@ -277,8 +282,8 @@ function identity({ s, b }: Scope) {
               ? time(b.snapshot.evaluated_at)
               : "time unavailable"}{" "}
             / mapping version {b.snapshot.mapping_version} ·{" "}
-            {b.snapshot.checks.length} requested · not requested{" "}
-            {b.snapshot.not_requested.join(", ") || "none"}
+            {countLabel(b.snapshot.checks.length, "requested check")} · not
+            requested {b.snapshot.not_requested.join(", ") || "none"}
           </p>
         </>
       )}
@@ -543,8 +548,8 @@ function Compare({ c, r, b, data: d }: Props) {
             </select>
           </label>
           <p>
-            {shown.length} of {rows.length} comparison rows · signed gap change
-            in mm
+            {shown.length} of {countLabel(rows.length, "comparison row")} ·
+            signed gap change in mm
           </p>
           {!shown.length && (
             <p>
@@ -783,7 +788,7 @@ function Decision({ c, data: d, b }: Props & { b: Bundle }) {
                 {b.snapshot.checks
                   .map((x) => x.kind + " (" + x.state + ")")
                   .join(", ") || "empty"}{" "}
-                · {b.snapshot.checks.length} requested checks
+                · {countLabel(b.snapshot.checks.length, "requested check")}
               </p>
               <p className="decisionReason">
                 <strong>Reason</strong> {reason}
@@ -1040,8 +1045,12 @@ export default function Review(props: Props) {
   }, []);
   const scope = { s: b?.snapshot.static ?? r, b };
   const checks = b?.snapshot.checks ?? [];
-  const passed = checks.filter((x) => x.state === "passed").length;
-  const n = passed + checks.filter((x) => x.state === "failed").length;
+  const obstacleCount =
+    b?.snapshot.motions.reduce((sum, m) => sum + m.obstacles.length, 0) ?? 0;
+  const notRequestedCount = b?.snapshot.not_requested.length ?? 0;
+  const statusBadge = b
+    ? reviewStatusLabel(checks, notRequestedCount)
+    : undefined;
   return (
     <div className="review grid gap-4">
       <section>
@@ -1063,35 +1072,18 @@ export default function Review(props: Props) {
           </div>
         </div>
         <div className="reviewMetaStrip">
-          {b ? (
+          {b && statusBadge ? (
             <>
-              <span
-                className="statusPill"
-                data-tone={
-                  n === checks.length && n && passed === n
-                    ? "clear"
-                    : checks.some((x) => x.state === "failed")
-                    ? "blocked"
-                    : "warn"
-                }
-              >
-                {n === checks.length && n && passed === n
-                  ? "✓ All checks passed"
-                  : checks.some((x) => x.state === "failed")
-                  ? "× Failed checks"
-                  : "! Review required"}
+              <span className="statusPill" data-tone={statusBadge.tone}>
+                {statusBadge.label}
               </span>
               <span className="g03MetaText">
-                {checks.length} checks · {scope.s.pairs.length} static pairs ·{" "}
-                {b.snapshot.motions.reduce((sum, m) => sum + m.obstacles.length, 0)}{" "}
-                obstacle rows ·{" "}
-                {n
-                  ? passed + " of " + n + " passed"
-                  : "No pass or fail results yet"}{" "}
-                ·{" "}
-                {n === checks.length && n
-                  ? "all checks have a pass or fail result"
-                  : "incomplete or review required"}
+                {reviewSummaryText(
+                  checks,
+                  scope.s.pairs.length,
+                  obstacleCount,
+                  notRequestedCount
+                )}
               </span>
             </>
           ) : (

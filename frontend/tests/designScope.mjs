@@ -5,6 +5,8 @@ import {
   findingTitle,
   cursor,
   countLabel,
+  reviewStatusLabel,
+  reviewSummaryText,
   scopeNote,
   pairVerdict,
   resultAge,
@@ -139,4 +141,48 @@ test("Illustrative travel is labelled without quantizing seek values", () => {
   for (const v of [0, 72.125, 73.375, 80, 120, 200])
     assert.equal(previewDistance(v), v + " mm");
   assert.notEqual(previewDistance(0.000000001), "0 mm");
+});
+test("Review summary covers zero, one and many counts and separates unrequested checks and approval", () => {
+  assert.deepEqual(reviewStatusLabel([], 0), {
+    tone: "warn",
+    label: "! No checks requested",
+  });
+  assert.equal(
+    reviewSummaryText([], 0, 0, 0),
+    "0 checks · 0 static pairs · 0 obstacle rows · No pass or fail results yet · incomplete or review required"
+  );
+
+  const onePass = [{ state: "passed" }];
+  assert.deepEqual(reviewStatusLabel(onePass, 2), {
+    tone: "clear",
+    label: "✓ Requested checks passed · unrequested remain",
+  });
+  assert.equal(
+    reviewSummaryText(onePass, 1, 1, 2),
+    "1 check · 1 static pair · 1 obstacle row · 1 of 1 passed · all requested checks ran · unrequested checks remain"
+  );
+  assert.deepEqual(reviewStatusLabel(onePass, 0), {
+    tone: "clear",
+    label: "✓ Requested checks passed · review separate",
+  });
+  assert.equal(
+    reviewSummaryText(onePass, 1, 0, 0),
+    "1 check · 1 static pair · 0 obstacle rows · 1 of 1 passed · all requested checks ran · review separate"
+  );
+
+  const mixed = [{ state: "passed" }, { state: "incomplete" }];
+  assert.deepEqual(reviewStatusLabel(mixed, 1), {
+    tone: "warn",
+    label: "! Review required",
+  });
+  assert.equal(
+    reviewSummaryText(mixed, 2, 3, 1),
+    "2 checks · 2 static pairs · 3 obstacle rows · 1 of 1 passed · incomplete or review required"
+  );
+
+  const failed = [{ state: "passed" }, { state: "failed" }];
+  assert.deepEqual(reviewStatusLabel(failed, 0), {
+    tone: "blocked",
+    label: "× Failed checks",
+  });
 });

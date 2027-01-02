@@ -10,6 +10,7 @@ Set-Location MechDex
 git rev-parse HEAD
 git status --short --branch
 py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt -r tests/requirements-release.txt
 .\.venv\Scripts\python.exe -m pip check
 Push-Location frontend
@@ -20,8 +21,8 @@ npm.cmd exec --yes --package=prettier@2.8.8 -- prettier --check protected "!prot
 npm.cmd run build:protected -- --outDir ../../.venv/release-final
 npm.cmd run build -- --outDir ../.venv/release-demo
 Pop-Location
-.\.venv\Scripts\ruff.exe check --no-cache tests/f04.py tests/f03.py
-.\.venv\Scripts\ruff.exe format --check --no-cache tests/f04.py tests/f03.py
+.\.venv\Scripts\ruff.exe check --no-cache tests/f04.py tests/f03.py tests/run_release.py
+.\.venv\Scripts\ruff.exe format --check --no-cache tests/f04.py tests/f03.py tests/run_release.py
 Push-Location backend
 ..\.venv\Scripts\python.exe export_contract.py --check
 Pop-Location
@@ -49,18 +50,42 @@ All MechDex CAD files, derived DXF sheets, BOM materials, structural evidence, v
 - **Never** restore over a live or personal database. Always verify restored artifacts (DXF, BOM CSV, HTML report, Evidence JSON), access denials, and session revocation records via a fresh API instance before accepting recovery.
 - **Local Python tooling note:** Keep `pip>=26.2` in the project `.venv` to resolve upstream installer advisories; `cadquery-ocp==7.8.1.1.post1` pins `vtk==9.3.1` and transitively `matplotlib`/`pillow`, none of which are exposed to untrusted file loaders in the API or CAD subprocesses. See [G05 reliability & security guide](G05.md).
 
-## Start a personal development instance
+## Start a personal development instance (VS Code & PowerShell)
 
-Follow [First installation](../README.md#first-installation) for a dedicated restricted role, owned database and external libpq passfile. Set PGPASSFILE privately. Adapt the nonsecret host, database and port in the example to your own isolated instance. Verify the target before running any startup or account command. A new instance applies the numbered migrations on startup. Create a local operator only when authorized, with an interactive password prompt. Existing users continue using their own accounts.
+Follow [First installation](../README.md#first-installation) for a dedicated restricted role, owned database, and external libpq passfile outside the repository (`PGPASSFILE`). Never copy production databases, passwords, or `.env` files into Git. Verify the target before running any startup or account command. A new empty database applies migrations `001–010` automatically on API startup.
+
+Use **two VS Code integrated PowerShell terminals** at the clone root:
+
+**Terminal 1 — Protected FastAPI backend (`http://127.0.0.1:8001` — keep open):**
 
 ~~~powershell
-. ./Local-MechDex.example.ps1
-.\.venv\Scripts\python.exe backend/startup_check.py
+$env:PGPASSFILE = "C:\path\to\private\pgpass.conf"
+. .\Local-MechDex.example.ps1 -Port 5432
+.\.venv\Scripts\python.exe backend/startup_check.py --json
 .\.venv\Scripts\python.exe backend/bootstrap.py create-user operator01
 .\.venv\Scripts\python.exe -m uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8001 --no-proxy-headers
 ~~~
 
-In a second terminal run npm.cmd run protected from frontend. Use loopback port 5174 and API 8001 only when free. Keep demo mode on a separate database and port. The example uses MECHDEX_MODE and DATABASE_URL. The demo uses MECHDEX_DEMO_URL. Never set MECHDEX_TEST_URL or MECHDEX_UPGRADE_URL to a development database. See [`.env.example`](../.env.example) and [startup diagnostics and explainable AI guide](AI_FOUNDATION.md) for optional local Ollama AI configuration (`MECHDEX_AI_ENABLED=false` by default). Container inputs are in compose.yaml and Dockerfile. No deployment is authorized.
+Manual PowerShell fallback (without `Local-MechDex.example.ps1`): set `$env:MECHDEX_MODE="protected"`, `$env:DATABASE_URL="host=127.0.0.1 port=5432 dbname=mechdex_dev user=mechdex_dev"`, `$env:MECHDEX_DEMO_URL=$null`, `$env:MECHDEX_TEST_URL=$null`, and `$env:MECHDEX_UPGRADE_URL=$null`.
+
+**Terminal 2 — Protected Vite frontend (`http://127.0.0.1:5174/` — keep open):**
+
+~~~powershell
+Push-Location frontend
+npm.cmd run protected
+~~~
+
+Open `http://127.0.0.1:5174/` in Chrome/Edge and sign in with the provisioned operator account. Vite proxies `/api` requests to `http://127.0.0.1:8001` (override only via `$env:MECHDEX_API_PORT` when needed; port `8000` is reserved for the isolated demo). Never set `MECHDEX_TEST_URL` or `MECHDEX_UPGRADE_URL` against a development database. See [`.env.example`](../.env.example), [startup diagnostics & AI guide](AI_FOUNDATION.md), and [G07 delivery & architecture guide](G07.md) for optional local Ollama AI (`MECHDEX_AI_ENABLED=false` by default).
+
+### Deliberate shutdown, recovery & troubleshooting
+
+- **Stop deliberately:** Press `Ctrl+C` in Terminal 2 (`vite`) and Terminal 1 (`uvicorn`). If running an isolated portable `.venv/pg16` cluster, stop it with `.\.venv\pg16\bin\pg_ctl.exe stop -w -D "<pgdata>"`. Never terminate unrelated system databases or processes.
+- **Closed Vite terminal:** Existing API sessions and PostgreSQL data remain intact. Open a new terminal in `frontend/` and run `npm.cmd run protected`.
+- **Occupied port (`5174`, `8001`, or PostgreSQL):** Inspect listeners first (`Get-NetTCPConnection -LocalPort 5174,8001,8000,5432 -State Listen`). Stop only your own orphaned Uvicorn/Vite/cluster process, or run Uvicorn on a free loopback port (e.g. `--port 8011` + `$env:MECHDEX_API_PORT="8011"` in Terminal 2).
+- **Empty `users` table:** `startup_check.py --json` reports `account_setup_required`. Run `.\.venv\Scripts\python.exe backend/bootstrap.py create-user <username>` (interactive hidden password prompt, 15–256 chars) and assign model reviewer permissions in Project Settings or via `bootstrap.py assign-owner`.
+- **Unavailable PostgreSQL:** Run `.\.venv\Scripts\python.exe backend/startup_check.py --json` to distinguish `db_stopped`, `auth_failed`, `database_missing`, or `port_occupied_or_not_ready` without printing secrets. Verify `$env:PGPASSFILE`, `$env:DATABASE_URL`, and cluster status before restarting PostgreSQL.
+- **Isolated demo mode (`http://127.0.0.1:8000`):** `. .\Local-MechDex.example.ps1 -Demo -Port 5432` and run `uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8000 --no-proxy-headers` against a separate `_demo` database.
+- **Rollback & deployment boundary:** Migrations `001–010` are forward-only (`md_migrations` verifies SHA-256 checksums); roll back code via `git checkout` paired with a pre-upgrade physical/logical PG16 backup rather than editing applied SQL migrations. Container files (`compose.yaml`, `Dockerfile`) target local/trusted loopback evaluation only; HTTPS termination, `MECHDEX_HOST`, SSO, managed database hosting, and external deployments are explicitly deferred.
 
 ## Architecture and boundaries
 

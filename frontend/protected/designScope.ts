@@ -32,6 +32,61 @@ export function countLabel(n: number, unit: string) {
   return n + " " + unit + (n === 1 ? "" : "s");
 }
 
+export type ReviewStatusBadge = {
+  tone: "clear" | "warn" | "blocked";
+  label: string;
+};
+
+export function reviewStatusLabel(
+  checks: readonly { state: string }[],
+  notRequestedCount: number
+): ReviewStatusBadge {
+  if (!checks.length) {
+    return { tone: "warn", label: "! No checks requested" };
+  }
+  if (checks.some((x) => x.state === "failed")) {
+    return { tone: "blocked", label: "× Failed checks" };
+  }
+  const passed = checks.filter((x) => x.state === "passed").length;
+  const binary = passed + checks.filter((x) => x.state === "failed").length;
+  if (binary === checks.length && passed === binary) {
+    return {
+      tone: "clear",
+      label:
+        notRequestedCount > 0
+          ? "✓ Requested checks passed · unrequested remain"
+          : "✓ Requested checks passed · review separate",
+    };
+  }
+  return { tone: "warn", label: "! Review required" };
+}
+
+export function reviewSummaryText(
+  checks: readonly { state: string }[],
+  staticPairs: number,
+  obstacleRows: number,
+  notRequestedCount: number
+): string {
+  const passed = checks.filter((x) => x.state === "passed").length;
+  const binary = passed + checks.filter((x) => x.state === "failed").length;
+  const passText = binary
+    ? passed + " of " + binary + " passed"
+    : "No pass or fail results yet";
+  const scopeText =
+    binary === checks.length && binary > 0
+      ? notRequestedCount > 0
+        ? "all requested checks ran · unrequested checks remain"
+        : "all requested checks ran · review separate"
+      : "incomplete or review required";
+  return [
+    countLabel(checks.length, "check"),
+    countLabel(staticPairs, "static pair"),
+    countLabel(obstacleRows, "obstacle row"),
+    passText,
+    scopeText,
+  ].join(" · ");
+}
+
 export function scopeNote(t: Totals) {
   const { states: s } = t;
   if (!t.checks) return "No checks recorded for this scope.";
