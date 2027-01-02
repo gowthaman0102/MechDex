@@ -1454,6 +1454,11 @@ main > section.opening h1 {
   color: var(--ink);
   white-space: nowrap;
 }
+.reviewMetaStrip .statusPill {
+  white-space: normal;
+  max-width: 100%;
+  border-radius: 14px;
+}
 .statusPill[data-tone="clear"] {
   background: var(--clear-bg);
   border-color: #9ad1b9;
